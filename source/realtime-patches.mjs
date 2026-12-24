@@ -85,7 +85,7 @@ main = replaceOnce(main, "function handleConnectionState(state: ConnectionState)
 writeFileSync(resolve(root, "src/main.ts"), main);
 
 let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
-canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n", "preview timers");
+canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private previewFrames = new Map<string, number>();\n", "preview timers and frames");
 
 canvas = replaceOnce(canvas, /  setTokens\(tokens: TokenRecord\[\]\): void \{[\s\S]*?\n  \}/, () => [
   "  setTokens(tokens: TokenRecord[]): void {",
@@ -96,7 +96,13 @@ canvas = replaceOnce(canvas, /  setTokens\(tokens: TokenRecord\[\]\): void \{[\s
   "    for (const id of this.previews.keys()) if (!ids.has(id)) this.clearPreview(id);",
   "    for (const token of tokens) {",
   "      const old = previous.get(token.id);",
-  "      if (old && token.version > old.version) this.clearPreview(token.id);",
+  "      if (old && token.version > old.version) {",
+  "        const visualStart = this.previews.get(token.id) ?? { x: old.x, y: old.y };",
+  "        const target = { x: token.x, y: token.y };",
+  "        const moved = Math.abs(target.x - visualStart.x) > 0.5 || Math.abs(target.y - visualStart.y) > 0.5;",
+  "        if (moved) this.animatePreview(token.id, visualStart, target, 140);",
+  "        else this.clearPreview(token.id);",
+  "      }",
   "    }",
   "    this.loadTokenImages(tokens);",
   "    this.draw();",
@@ -108,6 +114,8 @@ canvas = replaceOnce(canvas, "    this.tokenImages.delete(tokenId);\n    this.pr
 
 canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: number\): void \{[\s\S]*?\n  \}\n\n  clearPreview\(tokenId: string\): void \{[\s\S]*?\n  \}/, () => [
   "  setPreview(tokenId: string, x: number, y: number): void {",
+  "    const frame = this.previewFrames.get(tokenId);",
+  "    if (frame !== undefined) { cancelAnimationFrame(frame); this.previewFrames.delete(tokenId); }",
   "    this.previews.set(tokenId, { x, y });",
   "    const previous = this.previewTimers.get(tokenId);",
   "    if (previous !== undefined) window.clearTimeout(previous);",
@@ -124,12 +132,40 @@ canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: numbe
   "    const timer = this.previewTimers.get(tokenId);",
   "    if (timer !== undefined) window.clearTimeout(timer);",
   "    this.previewTimers.delete(tokenId);",
+  "    const frame = this.previewFrames.get(tokenId);",
+  "    if (frame !== undefined) cancelAnimationFrame(frame);",
+  "    this.previewFrames.delete(tokenId);",
   "    this.previews.delete(tokenId);",
   "    this.draw();",
+  "  }",
+  "",
+  "  private animatePreview(tokenId: string, from: Point, to: Point, duration: number): void {",
+  "    const previousFrame = this.previewFrames.get(tokenId);",
+  "    if (previousFrame !== undefined) cancelAnimationFrame(previousFrame);",
+  "    const timer = this.previewTimers.get(tokenId);",
+  "    if (timer !== undefined) window.clearTimeout(timer);",
+  "    this.previewTimers.delete(tokenId);",
+  "    const startedAt = performance.now();",
+  "    const tick = (now: number): void => {",
+  "      const progress = Math.min(1, (now - startedAt) / duration);",
+  "      const eased = 1 - Math.pow(1 - progress, 3);",
+  "      this.previews.set(tokenId, {",
+  "        x: from.x + (to.x - from.x) * eased,",
+  "        y: from.y + (to.y - from.y) * eased,",
+  "      });",
+  "      this.draw();",
+  "      if (progress < 1) {",
+  "        this.previewFrames.set(tokenId, requestAnimationFrame(tick));",
+  "      } else {",
+  "        this.previewFrames.delete(tokenId);",
+  "        this.clearPreview(tokenId);",
+  "      }",
+  "    };",
+  "    this.previewFrames.set(tokenId, requestAnimationFrame(tick));",
   "  }"
-].join("\n"), "preview lease and expiry");
+].join("\n"), "short eased committed token movement");
 
-canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    for (const timer of this.previewTimers.values()) window.clearTimeout(timer);\n    this.previewTimers.clear();\n", "cleanup preview timers");
+canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    for (const timer of this.previewTimers.values()) window.clearTimeout(timer);\n    this.previewTimers.clear();\n    for (const frame of this.previewFrames.values()) cancelAnimationFrame(frame);\n    this.previewFrames.clear();\n", "cleanup preview timers and animations");
 canvas = replaceOnce(canvas, "      if (now - this.lastPreviewAt >= 65) {\n", "      if (now - this.lastPreviewAt >= 33) {\n", "30fps drag preview");
 
 canvas = replaceOnce(canvas, /        const position = this\.previews\.get\(token\.id\) \?\? drag\.startPosition;\n        this\.callbacks\.onPreviewEnd\(token\.id\);\n        this\.callbacks\.onCommitMove\(token, position\.x, position\.y\);/, [
