@@ -90,3 +90,69 @@ edit("src/main.ts", s => {
 });
 
 edit('src/main.ts', s => s + "\nconst patoFrames: string[] = [\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEWxAQSfAQORAQR8AQRjAQNNAgM3AQIkAQH7jqAgAAAAR0lEQVR42nWNwQ2AUAyFaNMBHiu4/26/G+hFj3IkIdTFHyUAmzYAYT43wsnKACKMbDjeHQJSUwKb7bdOl4ipDiKV+R79PvMAvdgK3pdq2NYAAAAASUVORK5CYII=\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEWxAQSdAQOPAQN9AQRjAQNNAgM2AQIkAQGnmh/0AAAAR0lEQVR42mXNsRGAMBADwX2PC3i1QP+92R2YAIhQuIGurlPY7beKFZg5j0wVr9Qpu4dStBnsXhnQ8giM73tWWGG0llcC44ve8DkLWs1R4OUAAAAASUVORK5CYII=\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEXl9ein9LZ17otO5mmnr5WJLC6cAQImAACUxWuwAAAAfklEQVR42gXBMQ4BQRiG4ff/jEozYy8wKDQKcQDZG0g4gcbptnEBcQTJOsD2EjONjv09j12gYJEA747pGeHdfDEbEK8mpuaGuGZgU+UGYDUUSsXsHr5eAHNVL1RAAQCXIBHj2IoWM4ZtSF53jB+0XB0ev/6IYO3PU0bAfpLhD4+sJaxpySL7AAAAAElFTkSuQmCC\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEX09fSz98Jj7Hw95VukjHtlBgeWAAIsAAD5XpvAAAAAgElEQVR42iXBMQrCMBiG4bdfM0uCjg5pN3FSdLSHsHfwVHoV0RsIroKF7iaDiyD5HXye6sCfg3JktkeUU9t+B8QjhNCecVxXyTRHpcrPRBhcDsGyt4vAUs6Y4JUtgwDw5tUkkLd1vXP6LBiWYnNrKO/oqLv7ZOwRbNPYRwTqphF+sAcrrSO4lZoAAAAASUVORK5CYII=\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEX19fS398Zj63w95Fumt5eWQURiAwRjAAHtEAqcAAAAh0lEQVR42gXBMQrCQBBA0b+TRVBS7NoJIiSItZhebDyIXsJLaeEBBHsba4MQsM9OENsd33Mn6LUGD+8z+w2efKl5yFpoY4z1DbFr1dsw77w5TfZdqLcYsuHuHvoklZlA0gTIYIqp7cRpYBosFE05Gc/oGmH5jOQfRePKV24PCKzS5wge2I6APxj9Mji+i/YjAAAAAElFTkSuQmCC\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEX19PDD9clv64RB5l6+sYuYSUdnAwViAAHWcSdWAAAAhklEQVR42gXBMQrCMBSA4f+9BnSSJLNImzOIk9TJiyh4Oh28gLg7ueqg4Cg0KeImfX6f7MB6Dw66PesGhx0SF6mVdwohnVCOvjOZFmdCts+sqAUiyNlBl6vaTD2PktGVYjD0XlSLh8kvqrQxRLnWyvyZmuFLtVR3G+6bscIiv7YeB9KOPPwBqiAq8ZKXQUgAAAAASUVORK5CYII=\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEX19PDD9sts64JA5l6zinBvBgiNAAEmAAC/KAKwAAAAhUlEQVR42iXBQQ4BMRiA0a9/u7KYTIelSKdrS3Y4BHdwAdfhKsItBIkm1qYzYSWT1sJ7asufgbRntEZIB+/7gHD31vojwrlscjfGJEXM70kQLBWok3nRRO0yonm0EQpDhtS5Suq2hKJXemm+DOxlKsyCr9PH6YWYa7rtEJjH5wYEZDV08APT1CnXaVOPggAAAABJRU5ErkJggg==\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEX19PDD98tp7IE/5V2fh3ZvBQaMAAEnAAC3sskPAAAAf0lEQVR42iXBQQ4BMQCG0W/+6QHashSZ6RGEncwhHMIF5jpcRbgGEiP20wpLWgvvVVv+DOQd0w0i70P4DIhrcC4cECc7lucMkytiec0HJYeH6mi+jLFuSlHNLUVAFMgJqzZZsHkhdd557lYsh9Dmd1OvZc750iNYxUcPAnUT4AdMGirjrGH0VwAAAABJRU5ErkJggg==\",\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAGFBMVEX09POz98Jj7Hw95VudgnFnBAWSAAEvAAHMCaXrAAAAg0lEQVR42iXBMQ4BQRiG4Xe/nVIxE61ibScqQiduoHIDhQu4DlcRbqBGYhO9+QuNwvwKz1Nt+QtQ9oQNohzattch7iml9kjgPMmuASqVPTKpC5aSW/STvng2w1XzMjcQANGjqgyKPq1XQZ8R3VjMLkPKu6kXCtdy2yGY5+caBFr2G/gBoaksnHz7mH8AAAAASUVORK5CYII=\"];\nlet patoFrame = 0;\nconst patoIcon = document.createElement('link');\npatoIcon.rel = 'icon';\npatoIcon.type = 'image/png';\npatoIcon.href = patoFrames[0]!;\ndocument.querySelectorAll('link[rel~=\"icon\"]').forEach(el => el.remove());\ndocument.head.appendChild(patoIcon);\nwindow.setInterval(() => {\n  patoFrame = (patoFrame + 1) % patoFrames.length;\n  patoIcon.href = patoFrames[patoFrame]!;\n  document.querySelectorAll<HTMLImageElement>('[data-pato-login-icon]').forEach(img => { img.src = patoFrames[patoFrame]!; });\n}, 100);\nfunction simplifyPatoLogin(): void {\n  const input = document.querySelector<HTMLInputElement>('input[type=\"password\"], input[name=\"accessKey\"], input[name=\"key\"]');\n  if (!input || input.dataset.patoLogin) return;\n  const form = input.closest('form');\n  if (!form) return;\n  input.dataset.patoLogin = 'true';\n  const heading = document.createElement('div');\n  heading.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 24px;font-size:28px;font-weight:700;';\n  const img = document.createElement('img');\n  img.dataset.patoLoginIcon = 'true'; img.src = patoFrames[patoFrame]!; img.alt = ''; img.width = 32; img.height = 32;\n  heading.append(img, document.createTextNode('Patotabletop'));\n  const parent = form.parentElement;\n  if (parent) parent.querySelectorAll('h1,h2,p').forEach(el => { if (!form.contains(el)) (el as HTMLElement).hidden = true; });\n  form.querySelectorAll('h1,h2,h3,p').forEach(el => { (el as HTMLElement).hidden = true; });\n  form.prepend(heading);\n  input.placeholder = 'Senha';\n  input.setAttribute('aria-label', 'Senha');\n}\nnew MutationObserver(simplifyPatoLogin).observe(document.body, { childList: true, subtree: true });\nsimplifyPatoLogin();\n" );
+
+
+edit('src/main.ts', s => s + `
+function updatePatoPageIdentity(): void {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const textNodes: Text[] = [];
+  while (walker.nextNode()) textNodes.push(walker.currentNode as Text);
+  for (const node of textNodes) {
+    if (node.nodeValue?.trim() === 'Patotabletop') node.nodeValue = node.nodeValue.replace('Patotabletop', 'Pato Tabletop');
+  }
+
+  const isHome = !document.querySelector('canvas');
+  if (isHome) {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+      if (el.children.length || el.dataset.patoMesaHidden) continue;
+      if (el.textContent?.trim() !== 'Mesa') continue;
+      const context = el.parentElement?.parentElement?.textContent ?? '';
+      if (/Pato\\s*Tabletop/i.test(context)) {
+        (el.parentElement ?? el).hidden = true;
+        (el.parentElement ?? el).dataset.patoMesaHidden = 'true';
+      }
+    }
+    if (!document.title || /mesa virtual|tabletop/i.test(document.title)) document.title = 'Pato Tabletop';
+    return;
+  }
+
+  const canvas = Array.from(document.querySelectorAll<HTMLCanvasElement>('canvas'))
+    .filter(item => item.width > 32 && item.height > 32)
+    .sort((a, b) => (b.width * b.height) - (a.width * a.height))[0];
+  const candidates = [
+    document.querySelector<HTMLElement>('[data-map-name]')?.textContent,
+    document.querySelector<HTMLInputElement>('input[name="mapName"], input[name="name"], input[aria-label*="nome" i]')?.value,
+    ...Array.from(document.querySelectorAll<HTMLElement>('h1, h2, [data-map-title]')).map(el => el.textContent)
+  ];
+  const mapName = candidates.map(value => value?.trim()).find(value =>
+    !!value && value.length <= 100 && !/^(pato tabletop|mesa|opções|configurações)$/i.test(value)
+  );
+  if (mapName) document.title = mapName + ' · Pato Tabletop';
+  if (canvas) {
+    try {
+      const iconCanvas = document.createElement('canvas');
+      iconCanvas.width = 64; iconCanvas.height = 64;
+      const ctx = iconCanvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#171717'; ctx.fillRect(0, 0, 64, 64);
+        const scale = Math.max(64 / canvas.width, 64 / canvas.height);
+        const w = canvas.width * scale, h = canvas.height * scale;
+        ctx.drawImage(canvas, (64 - w) / 2, (64 - h) / 2, w, h);
+        const href = iconCanvas.toDataURL('image/png');
+        let icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+        if (!icon) { icon = document.createElement('link'); icon.rel = 'icon'; document.head.appendChild(icon); }
+        if (icon.href !== href) icon.href = href;
+      }
+    } catch { /* Canvas may be temporarily unavailable while the map loads. */ }
+  }
+}
+let patoIdentityQueued = false;
+const queuePatoIdentity = (): void => {
+  if (patoIdentityQueued) return;
+  patoIdentityQueued = true;
+  requestAnimationFrame(() => { patoIdentityQueued = false; updatePatoPageIdentity(); });
+};
+new MutationObserver(queuePatoIdentity).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });
+window.setInterval(queuePatoIdentity, 1500);
+queuePatoIdentity();
+`);
