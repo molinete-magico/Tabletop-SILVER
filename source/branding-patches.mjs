@@ -39,9 +39,8 @@ function applyPatoBranding(): void {
 }
 
 function setRoundPatoFavicon(): void {
-  const frames = (window as any).patoFrames as string[] | undefined;
-  if (!frames?.length) return;
-  const frame = frames[(window as any).patoFrame ?? 0] ?? frames[0]!;
+  if (typeof patoFrames === 'undefined' || !patoFrames.length) return;
+  const frame = patoFrames[patoFrame] ?? patoFrames[0]!;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><clipPath id="c"><circle cx="32" cy="32" r="31"/></clipPath></defs><circle cx="32" cy="32" r="32" fill="#171717"/><image href="${frame}" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/></svg>`;
   let icon = document.querySelector<HTMLLinkElement>('link[data-pato-round-favicon]');
   if (!icon) {
