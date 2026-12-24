@@ -9,14 +9,12 @@ function replaceOnce(source, pattern, replacement, label) {
 }
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
-const debugLines = main.split(String.fromCharCode(10));
-const debugHits = [];
-for (let i = 0; i < debugLines.length; i++) {
-  if (["onCommitMove", "handleRealtimeEvent", "state.changed", "applyEvent(", "applySnapshot(", "moveToken"].some((term) => debugLines[i].includes(term))) {
-    debugHits.push({line:i+1, context:debugLines.slice(Math.max(0,i-3),Math.min(debugLines.length,i+8))});
-  }
+const snippets = {};
+for (const term of ["function applyEvent", "function handleRealtimeEvent", "onCommitMove:", "moveToken(", "state.changed", "realtime?.send"]) {
+  const i = main.indexOf(term);
+  snippets[term] = i < 0 ? "NOT_FOUND" : main.slice(Math.max(0,i-350), Math.min(main.length,i+1600));
 }
-console.log("MAIN_DUMP:" + JSON.stringify(debugHits));
+console.log("MAIN_SNIPPETS:" + JSON.stringify(snippets));
 main = replaceOnce(main, /let zoomRefreshInterval: number \| null = null;\n/, (match) => match + [
   "let realtimeSyncInterval: number | null = null;",
   "let syncInFlight: Promise<void> | null = null;",
