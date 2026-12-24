@@ -157,5 +157,5 @@ const queuePatoIdentity = (): void => {
 new MutationObserver(queuePatoIdentity).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });
 window.setInterval(queuePatoIdentity, 1500);
 queuePatoIdentity();
-`);
+`;
 });
