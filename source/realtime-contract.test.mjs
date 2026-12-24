@@ -94,7 +94,10 @@ test("Realtime usa V1 em todos os frames e recebe broadcasts", () => {
     payload: { type: "broadcast", event: "state.changed", payload: { revision: 12 } },
     ref: null, join_ref: join.join_ref,
   });
-  assert.deepEqual(received, [{ topic: "room-topic", event: "state.changed", payload: { revision: 12 } }]);
+  assert.deepEqual(received, [
+    { topic: "room-topic", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } },
+    { topic: "room-topic", event: "state.changed", payload: { revision: 12 } },
+  ]);
 
   room.close();
   assert.equal(socket.readyState, MockWebSocket.CLOSED);
@@ -129,7 +132,8 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("private drawDirty(): void"));
   assert.ok(canvas.includes("this.drawTokenDirty(token,previous,snapped)"));
   assert.ok(main.includes("onPreview: () => {},"));
-  assert.ok(!main.includes("realtime?.send('token.preview'"));
+  assert.equal(main.split("realtime?.send('token.preview'").length - 1, 1, "only one preview is sent per drop");
+  assert.ok(main.includes("onPreview: () => {},"));
   assert.ok(canvas.includes("this.callbacks.onCommitMove(token, position.x, position.y)"));
   assert.ok(canvas.includes("5000"));
   const commit = main.indexOf("onCommitMove: async (token, x, y) =>");
