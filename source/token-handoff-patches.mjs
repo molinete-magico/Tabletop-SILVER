@@ -59,14 +59,15 @@ const canvasPath = resolve(root, "src/canvas.ts");
 let canvas = readFileSync(canvasPath, "utf8");
 canvas = once(
   canvas,
-  "    this.tokens = tokens;",
+  "    const previous = new Map(this.tokens.map((token) => [token.id, token]));\\n    this.tokens = tokens;",
   [
+    "    const previous = new Map(this.tokens.map((token) => [token.id, token]));",
     "    this.tokens = tokens.map((incoming) => {",
     "      const old = previous.get(incoming.id);",
     "      if (!old || incoming.version >= old.version) return incoming;",
     "      return { ...incoming, x: old.x, y: old.y, version: old.version };",
     "    });",
-  ].join("\n"),
+  ].join("\\n"),
   "ignore older token versions in canvas snapshots",
 );
 writeFileSync(canvasPath, canvas);
