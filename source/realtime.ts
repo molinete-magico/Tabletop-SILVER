@@ -170,9 +170,6 @@ export class RealtimeRoom {
       }
 
       if (packet.event === "broadcast" && typeof payload.event === "string") {
-        // Drag previews are intentionally local-only. Ignore stale clients still
-        // publishing them so a remote pointer can never tug a token mid-drag.
-        if (payload.event === "token.preview" || payload.event === "token.preview.end") return;
         this.onEvent({
           event: payload.event,
           payload: payload.payload && typeof payload.payload === "object"
