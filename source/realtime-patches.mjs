@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 const root = resolve(process.cwd(), ".mesa-source");
 
 function replaceOnce(source, pattern, replacement, label) {
-  if (!pattern.test(source)) throw new Error("Patch target not found: " + label);
+  if (!(typeof pattern === "string" ? source.includes(pattern) : pattern.test(source))) throw new Error("Patch target not found: " + label);
   return source.replace(pattern, replacement);
 }
 
