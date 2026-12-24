@@ -1,0 +1,140 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = resolve(process.cwd(), ".mesa-source");
+
+function replaceOnce(source, pattern, replacement, label) {
+  if (!pattern.test(source)) throw new Error("Patch target not found: " + label);
+  return source.replace(pattern, replacement);
+}
+
+let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
+main = replaceOnce(main, /let zoomRefreshInterval: number \| null = null;\n/, (match) => match + [
+  "let realtimeSyncInterval: number | null = null;",
+  "let syncInFlight: Promise<void> | null = null;",
+  "let syncQueued = false;",
+  ""
+].join("\n"), "sync state variables");
+
+main = replaceOnce(main, /  if \(zoomRefreshInterval !== null\) window\.clearInterval\(zoomRefreshInterval\);\n  zoomRefreshInterval = null;\n/, () => [
+  "  if (zoomRefreshInterval !== null) window.clearInterval(zoomRefreshInterval);",
+  "  if (realtimeSyncInterval !== null) window.clearInterval(realtimeSyncInterval);",
+  "  zoomRefreshInterval = null;",
+  "  realtimeSyncInterval = null;",
+  "  syncQueued = false;",
+  "  syncInFlight = null;",
+  ""
+].join("\n"), "clear reconciliation timer");
+
+main = replaceOnce(main, /function applyDelta\(delta: MapDelta\): void \{[\s\S]*?\n\}/, () => [
+  "function applyDelta(delta: MapDelta): boolean {",
+  "  if (delta.revision < activeRevision) return true;",
+  "  for (const event of delta.events) {",
+  "    if (event.revision <= activeRevision) continue;",
+  "    if (event.revision !== activeRevision + 1) return false;",
+  "    applyEvent(event);",
+  "    activeRevision = event.revision;",
+  "  }",
+  "  if (activeRevision !== delta.revision) return false;",
+  "  if (activeMap) activeMap = { ...activeMap, revision: activeRevision, realtimeTopic: delta.realtimeTopic };",
+  "  mapCanvas?.setMap(activeMap!);",
+  "  mapCanvas?.setTokens(activeTokens);",
+  "  return true;",
+  "}"
+].join("\n"), "revision gap detection");
+
+main = replaceOnce(main, /async function syncState\(\): Promise<void> \{[\s\S]*?\n\}/, () => [
+  "async function syncState(): Promise<void> {",
+  "  if (!activeMap) return;",
+  "  if (syncInFlight) { syncQueued = true; return syncInFlight; }",
+  "  const task = (async () => {",
+  "    do {",
+  "      syncQueued = false;",
+  "      const mapId = activeMap?.id;",
+  "      if (!mapId) return;",
+  "      const response = shareToken",
+  "        ? await getShareState(shareToken, activeRevision)",
+  "        : await getMap(mapId, activeRevision);",
+  "      if (!activeMap || activeMap.id !== mapId) return;",
+  "      if ('map' in response) { applySnapshot(response); continue; }",
+  "      if (applyDelta(response)) continue;",
+  "      const fullState = shareToken ? await getShareState(shareToken) : await getMap(mapId);",
+  "      if ('map' in fullState && activeMap?.id === mapId) applySnapshot(fullState);",
+  "    } while (syncQueued);",
+  "  })();",
+  "  syncInFlight = task;",
+  "  try { await task; }",
+  "  finally {",
+  "    if (syncInFlight === task) syncInFlight = null;",
+  "    if (syncQueued && activeMap) { syncQueued = false; void syncState().catch(() => undefined); }",
+  "  }",
+  "}",
+  "",
+  "function configureSyncFallback(state: ConnectionState): void {",
+  "  if (realtimeSyncInterval !== null) window.clearInterval(realtimeSyncInterval);",
+  "  const cadence = state === 'connected' ? 8000 : 1200;",
+  "  realtimeSyncInterval = window.setInterval(() => {",
+  "    if (!activeMap || document.visibilityState !== 'visible') return;",
+  "    syncState().catch(() => undefined);",
+  "  }, cadence);",
+  "}"
+].join("\n"), "coalesced sync and revision recovery");
+
+main = replaceOnce(main, "  realtime = new RealtimeRoom(config.supabaseUrl, config.publishableKey, topic, handleRealtimeEvent, handleConnectionState);\n", "  handleConnectionState('connecting');\n  realtime = new RealtimeRoom(config.supabaseUrl, config.publishableKey, topic, handleRealtimeEvent, handleConnectionState);\n", "initial connection state");
+main = replaceOnce(main, "function handleConnectionState(state: ConnectionState): void {\n  currentConnection = state;\n", "function handleConnectionState(state: ConnectionState): void {\n  currentConnection = state;\n  configureSyncFallback(state);\n", "fallback on connection changes");
+writeFileSync(resolve(root, "src/main.ts"), main);
+
+let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
+canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n", "preview timers");
+
+canvas = replaceOnce(canvas, /  setTokens\(tokens: TokenRecord\[\]\): void \{[\s\S]*?\n  \}/, () => [
+  "  setTokens(tokens: TokenRecord[]): void {",
+  "    const previous = new Map(this.tokens.map((token) => [token.id, token]));",
+  "    this.tokens = tokens;",
+  "    const ids = new Set(tokens.map((token) => token.id));",
+  "    for (const id of this.tokenImages.keys()) if (!ids.has(id)) this.tokenImages.delete(id);",
+  "    for (const id of this.previews.keys()) if (!ids.has(id)) this.clearPreview(id);",
+  "    for (const token of tokens) {",
+  "      const old = previous.get(token.id);",
+  "      if (old && token.version > old.version) this.clearPreview(token.id);",
+  "    }",
+  "    this.loadTokenImages(tokens);",
+  "    this.draw();",
+  "  }"
+].join("\n"), "clear stale previews on authoritative token updates");
+
+canvas = replaceOnce(canvas, "    this.previews.delete(token.id);\n    this.loadTokenImages([token]);\n", "    this.clearPreview(token.id);\n    this.loadTokenImages([token]);\n", "clear preview on local token commit");
+canvas = replaceOnce(canvas, "    this.tokenImages.delete(tokenId);\n    this.previews.delete(tokenId);\n", "    this.tokenImages.delete(tokenId);\n    this.clearPreview(tokenId);\n", "clear preview on token removal");
+
+canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: number\): void \{[\s\S]*?\n  \}\n\n  clearPreview\(tokenId: string\): void \{[\s\S]*?\n  \}/, () => [
+  "  setPreview(tokenId: string, x: number, y: number): void {",
+  "    this.previews.set(tokenId, { x, y });",
+  "    const previous = this.previewTimers.get(tokenId);",
+  "    if (previous !== undefined) window.clearTimeout(previous);",
+  "    const timer = window.setTimeout(() => {",
+  "      this.previewTimers.delete(tokenId);",
+  "      this.previews.delete(tokenId);",
+  "      this.draw();",
+  "    }, 2500);",
+  "    this.previewTimers.set(tokenId, timer);",
+  "    this.draw();",
+  "  }",
+  "",
+  "  clearPreview(tokenId: string): void {",
+  "    const timer = this.previewTimers.get(tokenId);",
+  "    if (timer !== undefined) window.clearTimeout(timer);",
+  "    this.previewTimers.delete(tokenId);",
+  "    this.previews.delete(tokenId);",
+  "    this.draw();",
+  "  }"
+].join("\n"), "preview lease and expiry");
+
+canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    for (const timer of this.previewTimers.values()) window.clearTimeout(timer);\n    this.previewTimers.clear();\n", "cleanup preview timers");
+canvas = replaceOnce(canvas, "      if (now - this.lastPreviewAt >= 65) {\n", "      if (now - this.lastPreviewAt >= 33) {\n", "30fps drag preview");
+
+canvas = replaceOnce(canvas, /        const position = this\.previews\.get\(token\.id\) \?\? drag\.startPosition;\n        this\.callbacks\.onPreviewEnd\(token\.id\);\n        this\.callbacks\.onCommitMove\(token, position\.x, position\.y\);/, [
+  "        const position = this.previews.get(token.id) ?? drag.startPosition;",
+  "        this.callbacks.onCommitMove(token, position.x, position.y);"
+].join("\n"), "retain remote preview until authoritative commit");
+writeFileSync(resolve(root, "src/canvas.ts"), canvas);
+console.log("Realtime sync and canvas latency patches applied.");
