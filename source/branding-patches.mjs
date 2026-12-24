@@ -21,10 +21,9 @@ function applyPatoBranding(): void {
     }
     if (value === 'M') {
       const element = node.parentElement;
-      const region = element?.closest('header, [class*="brand"], [class*="logo"], [class*="login"], [class*="auth"]');
-      if (element && region && !region.closest('canvas')) {
+      if (element && !element.closest('canvas, .map-canvas, [data-map-canvas]')) {
         const rect = element.getBoundingClientRect();
-        if (rect.width < 100 && rect.height < 100) element.hidden = true;
+        if (rect.width < 160 && rect.height < 160) element.hidden = true;
       }
     }
   }
@@ -32,6 +31,15 @@ function applyPatoBranding(): void {
   document.querySelectorAll<HTMLElement>(
     '.brand-mark, .logo-mark, .brand-icon, .logo-icon, .brand-symbol, .logo-symbol, [data-brand-mark], [data-logo-mark]'
   ).forEach(el => { el.hidden = true; });
+  document.querySelectorAll<HTMLElement>('body *').forEach(el => {
+    if (el.children.length === 0 && el.textContent?.trim() === 'M' &&
+        !el.closest('canvas, .map-canvas, [data-map-canvas]')) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 160 && rect.height < 160) el.hidden = true;
+    }
+  });
+  document.querySelectorAll<HTMLImageElement>('img[alt="M"], img[aria-label="M"]').forEach(el => { el.hidden = true; });
+  document.querySelectorAll<SVGElement>('svg[aria-label="M"], svg[title="M"]').forEach(el => { el.hidden = true; });
 
   if (!document.querySelector('canvas') && /mesa virtual|^mesa$/i.test(document.title)) {
     document.title = 'Pato Tabletop';
