@@ -112,7 +112,13 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("this.animationFrame = requestAnimationFrame"));
   assert.ok(canvas.includes("private drawFrame: number | null = null;"));
   assert.ok(canvas.includes("private drawNow(): void"));
-  assert.ok(canvas.includes("if (this.drawFrame !== null) return;"));
+  assert.ok(canvas.includes("if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);"));
+  assert.ok(canvas.includes("private staticCtx: CanvasRenderingContext2D;"));
+  assert.ok(canvas.includes("private drawStatic(): void"));
+  assert.ok(canvas.includes("private drawDirty(): void"));
+  assert.ok(canvas.includes("this.drawTokenDirty(token,previous,{x,y})"));
+  assert.ok(main.includes("onPreview: () => {},"));
+  assert.ok(!main.includes("realtime?.send('token.preview'"));
   assert.ok(canvas.includes("this.callbacks.onCommitMove(token, position.x, position.y)"));
   assert.ok(canvas.includes("2500"));
 });
