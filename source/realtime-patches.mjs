@@ -169,7 +169,7 @@ canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: numbe
   "        this.previews.delete(tokenId);",
   "      }",
   "    }",
-  "    this.draw();",
+  "    this.drawNow();",
   "    if (this.animations.size > 0) {",
   "      this.animationFrame = requestAnimationFrame((nextNow) => this.animateFrames(nextNow));",
   "    }",
@@ -186,7 +186,7 @@ canvas = replaceOnce(canvas, /  (?:private )?draw\\(\\): void \\{/, (match) => [
   "    });",
   "  }",
   "",
-  "  private drawNow(): void {"
+canvas = replaceOnce(canvas, /  (?:private )?draw\(\): void \{/, (match) => [
 ].join("\n"), "frame-coalesced canvas drawing");
 canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\\n", "    this.resizeObserver.disconnect();\\n    if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);\\n    this.drawFrame = null;\\n", "cancel pending draw on destroy");
 canvas = replaceOnce(canvas, "      if (now - this.lastPreviewAt >= 65) {\n", "      if (now - this.lastPreviewAt >= 33) {\n", "30fps drag preview");
@@ -196,4 +196,5 @@ canvas = replaceOnce(canvas, /        const position = this\.previews\.get\(toke
   "        this.callbacks.onCommitMove(token, position.x, position.y);"
 ].join("\n"), "retain remote preview until authoritative commit");
 writeFileSync(resolve(root, "src/canvas.ts"), canvas);
-console.log("Realtime sync and canvas latency patches applied.");
+].join("\n"), "frame-coalesced canvas drawing");
+canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);\n    this.drawFrame = null;\n", "cancel pending draw on destroy");
