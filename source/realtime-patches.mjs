@@ -85,7 +85,7 @@ main = replaceOnce(main, "function handleConnectionState(state: ConnectionState)
 writeFileSync(resolve(root, "src/main.ts"), main);
 
 let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
-canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private animations = new Map<string, { from: Point; to: Point; startedAt: number; duration: number }>();\n  private animationFrame: number | null = null;\n", "shared token animation state");
+canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private animations = new Map<string, { from: Point; to: Point; startedAt: number; duration: number }>();\n  private animationFrame: number | null = null;\n  private drawFrame: number | null = null;\n", "shared token animation state");
 
 canvas = replaceOnce(canvas, /  setTokens\(tokens: TokenRecord\[\]\): void \{[\s\S]*?\n  \}/, () => [
   "  setTokens(tokens: TokenRecord[]): void {",
