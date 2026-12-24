@@ -59,7 +59,7 @@ tests = replaceOnce(
     '  const styles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");',
     '  assert.ok(styles.includes("background: #000000"));',
     '  assert.ok(!styles.includes("#map-background {"));',
-  ].join("\\n"),
+  ].join("\n"),
   "single visible canvas regression assertions",
 );
 writeFileSync(testPath, tests);
