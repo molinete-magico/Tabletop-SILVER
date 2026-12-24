@@ -112,4 +112,39 @@ const drag=`      this.previews.set(token.id, { x, y });
       this.draw();`;
 if(!s.includes(drag))throw new Error('drag target missing');
 s=s.replace(drag,`      const previous=this.previews.get(token.id)??{x:token.x,y:token.y};
-      this.previews.set(token.id,{x,y
+      this.previews.set(token.id,{x,y});
+      this.drawTokenDirty(token,previous,{x,y});`);
+const anim=`      const progress = Math.min(1, (now - animation.startedAt) / animation.duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      this.previews.set(tokenId, {
+        x: animation.from.x + (animation.to.x - animation.from.x) * eased,
+        y: animation.from.y + (animation.to.y - animation.from.y) * eased,
+      });`;
+if(!s.includes(anim))throw new Error('animation target missing');
+s=s.replace(anim,`      const token=this.tokens.find((item)=>item.id===tokenId);
+      const previous=this.previews.get(tokenId)??animation.from;
+      const progress=Math.min(1,(now-animation.startedAt)/animation.duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const next={x:animation.from.x+(animation.to.x-animation.from.x)*eased,y:animation.from.y+(animation.to.y-animation.from.y)*eased};
+      this.previews.set(tokenId,next);
+      if(token)this.drawTokenDirty(token,previous,next);`);
+if(!s.includes('    this.drawNow();\n    if (this.animations.size > 0) {'))throw new Error('animation draw missing');
+s=s.replace('    this.drawNow();\n    if (this.animations.size > 0) {','    if (this.animations.size > 0) {');
+s=s.replace('    this.element.remove();','    this.element.remove();\n    this.staticElement.remove();');
+writeFileSync(file,s);
+const mainFile=resolve(root,'src/main.ts');
+let main=readFileSync(mainFile,'utf8');
+const previewHandler=`    onPreview: (tokenId, x, y) => {
+      locallyDraggingId = tokenId;
+      realtime?.send('token.preview', { tokenId, x, y });
+    },
+    onPreviewEnd: (tokenId) => {
+      locallyDraggingId = '';
+      realtime?.send('token.preview.end', { tokenId });
+    },`;
+if(!main.includes(previewHandler)) throw new Error('preview network callbacks missing');
+main=main.replace(previewHandler,`    onPreview: () => {},
+    onPreviewEnd: () => {},`);
+main=main.replace("        realtime?.send('token.preview.end', { tokenId: token.id });\n",'');
+writeFileSync(mainFile,main);
+console.log('Drag previews remain local; only committed token positions are broadcast.');
