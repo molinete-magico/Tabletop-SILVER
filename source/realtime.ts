@@ -219,9 +219,7 @@ export class RealtimeRoom {
   }
 
   send(event: string, payload: Record<string, unknown>): boolean {
-    // Do not put pointer movement on the network. Only committed map changes
-    // are shared; this also keeps the channel quiet while someone is dragging.
-    if (event === "token.preview" || event === "token.preview.end") return true;
+    // Drag frames stay local; the client emits one preview only after pointer-up.
     const socket = this.socket;
     if (!socket || socket.readyState !== WebSocket.OPEN || !this.joined || this.state !== "connected") return false;
     try {
