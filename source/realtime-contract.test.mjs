@@ -110,6 +110,8 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.match(canvas, /const eased = 1 - Math\\.pow\\(1 - progress, 3\\)/);
   assert.match(canvas, /private animationFrame: number \\| null = null/);
   assert.match(canvas, /this\\.animationFrame = requestAnimationFrame/);
+  assert.match(canvas, /private drawFrame: number \\| null = null/);
+  assert.match(canvas, /private drawNow\\(\\): void/);
   assert.match(canvas, /this\.callbacks\.onCommitMove\(token, position\.x, position\.y\)/);
   assert.match(canvas, /2500\)/);
 });
