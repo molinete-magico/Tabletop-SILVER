@@ -106,8 +106,8 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(main.includes("revision !== activeRevision + 1"));
   assert.ok(main.includes("8000 : 1200"));
   assert.ok(canvas.includes("lastPreviewAt >= 8"));
-  assert.ok(canvas.includes("Math.round(x / gridSize) * gridSize"));
-  assert.ok(canvas.includes("Math.round(y / gridSize) * gridSize"));
+  assert.ok(canvas.includes("Math.round(x/gridSize)*gridSize"));
+  assert.ok(canvas.includes("Math.round(y/gridSize)*gridSize"));
   assert.ok(canvas.includes("animatePreview(token.id, visualStart, target, 140)"));
   assert.ok(canvas.includes("const eased = 1 - Math.pow(1 - progress, 3);"));
   assert.ok(canvas.includes("private animationFrame: number | null = null;"));
