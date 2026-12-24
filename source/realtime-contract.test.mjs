@@ -121,7 +121,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
   assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
   assert.ok(canvas.includes("private drawDirty(): void"));
-  assert.ok(canvas.includes("this.drawTokenDirty(token,previous,{x,y})"));
+  assert.ok(canvas.includes("this.drawTokenDirty(token,previous,snapped)"));
   assert.ok(main.includes("onPreview: () => {},"));
   assert.ok(!main.includes("realtime?.send('token.preview'"));
   assert.ok(canvas.includes("this.callbacks.onCommitMove(token, position.x, position.y)"));
