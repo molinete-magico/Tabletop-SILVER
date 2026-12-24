@@ -17,16 +17,42 @@ function applyPatoBranding(): void {
     }
     if (value === 'Mesa') {
       const element = node.parentElement;
-      if (element && !element.dataset.patoSubtitleRemoved) {
-        element.hidden = true;
-        element.dataset.patoSubtitleRemoved = 'true';
+      if (element) element.hidden = true;
+    }
+    if (value === 'M') {
+      const element = node.parentElement;
+      const region = element?.closest('header, [class*="brand"], [class*="logo"], [class*="login"], [class*="auth"]');
+      if (element && region && !region.closest('canvas')) {
+        const rect = element.getBoundingClientRect();
+        if (rect.width < 100 && rect.height < 100) element.hidden = true;
       }
     }
   }
 
+  document.querySelectorAll<HTMLElement>(
+    '.brand-mark, .logo-mark, .brand-icon, .logo-icon, .brand-symbol, .logo-symbol, [data-brand-mark], [data-logo-mark]'
+  ).forEach(el => { el.hidden = true; });
+
   if (!document.querySelector('canvas') && /mesa virtual|^mesa$/i.test(document.title)) {
     document.title = 'Pato Tabletop';
   }
+}
+
+function setRoundPatoFavicon(): void {
+  const frames = (window as any).patoFrames as string[] | undefined;
+  if (!frames?.length) return;
+  const frame = frames[(window as any).patoFrame ?? 0] ?? frames[0]!;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><defs><clipPath id="c"><circle cx="32" cy="32" r="31"/></clipPath></defs><circle cx="32" cy="32" r="32" fill="#171717"/><image href="${frame}" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/></svg>`;
+  let icon = document.querySelector<HTMLLinkElement>('link[data-pato-round-favicon]');
+  if (!icon) {
+    document.querySelectorAll('link[rel~="icon"]').forEach(el => el.remove());
+    icon = document.createElement('link');
+    icon.rel = 'icon';
+    icon.type = 'image/svg+xml';
+    icon.dataset.patoRoundFavicon = 'true';
+    document.head.appendChild(icon);
+  }
+  icon.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 let brandingQueued = false;
@@ -36,6 +62,7 @@ const queuePatoBranding = (): void => {
   requestAnimationFrame(() => {
     brandingQueued = false;
     applyPatoBranding();
+    setRoundPatoFavicon();
   });
 };
 
@@ -47,4 +74,4 @@ new MutationObserver(queuePatoBranding).observe(document.documentElement, {
 queuePatoBranding();
 `;
 writeFileSync(file, source);
-console.log('Pato Tabletop branding applied.');
+console.log('Pato Tabletop branding and round favicon applied.');
