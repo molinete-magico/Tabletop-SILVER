@@ -104,7 +104,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   const canvas = await readFile(new URL("../src/canvas.ts", import.meta.url), "utf8");
   assert.ok(main.includes("state.changed"));
   assert.ok(main.includes("revision !== activeRevision + 1"));
-  assert.ok(main.includes("8000 : 1200"));
+  assert.ok(main.includes("8000 : 450"));
   assert.ok(canvas.includes("lastPreviewAt >= 8"));
   assert.ok(canvas.includes("Math.round(x/gridSize)*gridSize"));
   assert.ok(canvas.includes("Math.round(y/gridSize)*gridSize"));
@@ -117,6 +117,11 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);"));
   assert.ok(canvas.includes("private staticCtx: CanvasRenderingContext2D;"));
   assert.ok(canvas.includes("private drawStatic(): void"));
+  assert.ok(canvas.includes("this.mapImage.decoding = 'async';"));
+  assert.ok(canvas.includes("this.mapImage.fetchPriority = 'high';"));
+  assert.ok(canvas.includes("this.mapImage.decode().then(redraw).catch(redraw)"));
+  assert.ok(canvas.includes("contextrestored"));
+  assert.ok(canvas.includes("Math.min(("));
   assert.ok(canvas.includes("ctx.clearRect(0,0,this.width,this.height)"));
   assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
   assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
