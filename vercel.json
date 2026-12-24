@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "regions": ["gru1"],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/[...path].ts": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/m/:token", "destination": "/index.html" }
+  ]
+}

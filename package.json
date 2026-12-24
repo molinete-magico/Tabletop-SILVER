@@ -1,0 +1,13 @@
+{
+  "name": "tabletop-silver",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "extract": "node scripts/extract-source.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.2"
+  }
+}

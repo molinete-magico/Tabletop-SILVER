@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.mesa-source/
+.mesa-source.tar.gz
+.vercel/
+.env*
+.DS_Store
