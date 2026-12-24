@@ -45,4 +45,23 @@ styles = styles.replace(
 );
 writeFileSync(stylesPath, styles);
 
+const testPath = resolve(root, "tests/realtime-contract.test.mjs");
+let tests = readFileSync(testPath, "utf8");
+tests = replaceOnce(
+  tests,
+  '  assert.ok(canvas.includes("contextrestored"));',
+  [
+    '  assert.ok(canvas.includes("contextrestored"));',
+    '  assert.ok(canvas.includes("host.append(this.element);"));',
+    '  assert.ok(!canvas.includes("host.append(this.staticElement, this.element);"));',
+    '  assert.ok(canvas.includes("ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);"));',
+    '  assert.ok(canvas.includes("ctx.drawImage(this.staticElement,l*this.dpr,t*this.dpr,(r-l)*this.dpr,(b-t)*this.dpr,l,t,r-l,b-t);"));',
+    '  const styles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");',
+    '  assert.ok(styles.includes("background: #000000"));',
+    '  assert.ok(!styles.includes("#map-background {"));',
+  ].join("\\n"),
+  "single visible canvas regression assertions",
+);
+writeFileSync(testPath, tests);
+
 console.log("Mobile-safe single-surface renderer applied; static map remains cached off-screen.");
