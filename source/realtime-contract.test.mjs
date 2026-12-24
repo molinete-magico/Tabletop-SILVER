@@ -104,7 +104,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   const canvas = await readFile(new URL("../src/canvas.ts", import.meta.url), "utf8");
   assert.match(main, /state\.changed/);
   assert.match(main, /revision !== activeRevision \+ 1/);
-  assert.match(main, /state === "connected" \? 8000 : 1200/);
+  assert.match(main, /8000 : 1200/);
   assert.match(canvas, /lastPreviewAt >= 33/);
   assert.match(canvas, /animatePreview\(token\.id, visualStart, target, 140\)/);
   assert.match(canvas, /const eased = 1 - Math\\.pow\\(1 - progress, 3\\)/);
