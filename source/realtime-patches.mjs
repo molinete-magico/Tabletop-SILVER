@@ -93,6 +93,9 @@ main = replaceOnce(main, /async function syncState\(\): Promise<void> \{[\s\S]*?
   "}"
 ].join("\n"), "coalesced sync and revision recovery");
 
+main = replaceOnce(main, "  if (event.event === 'access.revoked') {", "  if (event.event === 'token.committed') {\n    const tokenId = String(event.payload.tokenId ?? '');\n    const x = Number(event.payload.x);\n    const y = Number(event.payload.y);\n    const version = Number(event.payload.version);\n    const existing = activeTokens.find((token) => token.id === tokenId);\n    if (!tokenId || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(version)) return;\n    if (existing && version >= existing.version) {\n      activeTokens = activeTokens.map((token) => token.id === tokenId ? { ...token, x, y, version } : token);\n      mapCanvas?.setTokens(activeTokens);\n    } else if (!existing) {\n      syncState().catch(() => undefined);\n    }\n    return;\n  }\n  if (event.event === 'access.revoked') {", "apply authoritative token broadcast");
+main = replaceOnce(main, "        const updated = await moveToken(activeMap!.id, token.id, x, y);\n", "        realtime?.send('token.preview', { tokenId: token.id, x, y });\n        const updated = await moveToken(activeMap!.id, token.id, x, y);\n", "one-shot move preview before persistence");
+main = replaceOnce(main, "          mapCanvas?.setToken(updated);\n        }\n      } catch (error) {", "          mapCanvas?.setToken(updated);\n        }\n        realtime?.send('token.committed', { tokenId: updated.id, x: updated.x, y: updated.y, version: updated.version });\n      } catch (error) {", "broadcast authoritative committed token position");
 main = replaceOnce(main, "  realtime = new RealtimeRoom(config.supabaseUrl, config.publishableKey, topic, handleRealtimeEvent, handleConnectionState);\n", "  handleConnectionState('connecting');\n  realtime = new RealtimeRoom(config.supabaseUrl, config.publishableKey, topic, handleRealtimeEvent, handleConnectionState);\n", "initial connection state");
 main = replaceOnce(main, "function handleConnectionState(state: ConnectionState): void {\n  currentConnection = state;\n", "function handleConnectionState(state: ConnectionState): void {\n  currentConnection = state;\n  configureSyncFallback(state);\n", "fallback on connection changes");
 writeFileSync(resolve(root, "src/main.ts"), main);
@@ -141,7 +144,7 @@ canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: numbe
   "      this.previewTimers.delete(tokenId);",
   "      this.previews.delete(tokenId);",
   "      this.draw();",
-  "    }, 2500);",
+  "    }, 5000);",
   "    this.previewTimers.set(tokenId, timer);",
   "    this.draw();",
   "  }",
