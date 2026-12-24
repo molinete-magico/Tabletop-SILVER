@@ -78,14 +78,16 @@ test("Realtime usa V1 em todos os frames e recebe broadcasts", () => {
   assert.equal(states.at(-1), "connected");
   const sentAfterJoin = socket.sent.length;
   assert.equal(room.send("token.preview", { tokenId: "t1", x: 10, y: 20 }), true);
-  assert.equal(socket.sent.length, sentAfterJoin, "pointer movement must stay local");
+  assert.equal(socket.sent.length, sentAfterJoin + 1, "one-shot drop preview is broadcast");
+  assert.equal(socket.sent.at(-1).event, "broadcast");
+  assert.equal(socket.sent.at(-1).payload.event, "token.preview");
 
   socket.receive({
     topic: join.topic, event: "broadcast",
     payload: { type: "broadcast", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } },
     ref: null, join_ref: join.join_ref,
   });
-  assert.deepEqual(received, [], "legacy drag previews must be ignored");
+  assert.deepEqual(received, [{ topic: "room-topic", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } }]);
 
   socket.receive({
     topic: join.topic, event: "broadcast",
@@ -129,5 +131,11 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(main.includes("onPreview: () => {},"));
   assert.ok(!main.includes("realtime?.send('token.preview'"));
   assert.ok(canvas.includes("this.callbacks.onCommitMove(token, position.x, position.y)"));
-  assert.ok(canvas.includes("2500"));
+  assert.ok(canvas.includes("5000"));
+  const commit = main.indexOf("onCommitMove: async (token, x, y) =>");
+  const preview = main.indexOf("realtime?.send('token.preview', { tokenId: token.id, x, y });", commit);
+  const persist = main.indexOf("await moveToken(activeMap!.id, token.id, x, y);", commit);
+  assert.ok(commit >= 0 && preview > commit && persist > preview, "broadcast target before waiting for persistence");
+  assert.ok(main.includes("realtime?.send('token.committed', { tokenId: updated.id, x: updated.x, y: updated.y, version: updated.version });"));
+  assert.ok(main.includes("event.event === 'token.committed'"));
 });
