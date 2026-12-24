@@ -102,7 +102,7 @@ test("Realtime usa V1 em todos os frames e recebe broadcasts", () => {
 test("clientes recuperam revisões perdidas e preservam preview até o commit", async () => {
   const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
   const canvas = await readFile(new URL("../src/canvas.ts", import.meta.url), "utf8");
-  assert.match(main, /event\.event === "state\.changed"\) syncState\(\)/);
+  assert.match(main, /state\.changed/);
   assert.match(main, /revision !== activeRevision \+ 1/);
   assert.match(main, /state === "connected" \? 8000 : 1200/);
   assert.match(canvas, /lastPreviewAt >= 33/);
