@@ -21,6 +21,11 @@ once(`    this.element = document.createElement('canvas');
     const staticContext = this.staticElement.getContext('2d', { alpha: true, desynchronized: true });
     if (!staticContext) throw new Error('Este navegador não oferece suporte ao canvas necessário para a mesa.');
     this.staticCtx = staticContext;
+    this.staticElement.addEventListener("contextlost", (event) => { event.preventDefault(); });
+    this.staticElement.addEventListener("contextrestored", () => {
+      const restored = this.staticElement.getContext("2d", { alpha: true, desynchronized: true });
+      if (restored) { this.staticCtx = restored; this.drawStatic(); }
+    });
     this.element = document.createElement('canvas');
     this.element.id = 'map-canvas';
     this.element.setAttribute('aria-label', 'Área interativa do mapa');
@@ -28,7 +33,15 @@ once(`    this.element = document.createElement('canvas');
     if (!context) throw new Error('Este navegador não oferece suporte ao canvas necessário para a mesa.');
     this.ctx = context;
     host.append(this.staticElement, this.element);`,'construct layers');
-s=s.replaceAll('this.mapImage.onload = () => { this.fit(); this.draw(); };','this.mapImage.onload = () => { this.fit(); this.drawStatic(); this.draw(); };');
+if (!s.includes('this.mapImage.onload = () => { this.fit(); this.draw(); };')) throw new Error('Map image load hook not found');
+s=s.replaceAll('this.mapImage.onload = () => { this.fit(); this.draw(); };', `this.mapImage.decoding = 'async';
+    this.mapImage.fetchPriority = 'high';
+    this.mapImage.onload = () => {
+      const redraw = () => { this.fit(); this.drawStatic(); this.draw(); };
+      if (typeof this.mapImage.decode === 'function') this.mapImage.decode().then(redraw).catch(redraw);
+      else redraw();
+    };
+    this.mapImage.onerror = () => { this.drawStatic(); };`);
 once('    this.draw();\n  }\n\n  setToken(token: TokenRecord)',
 '    this.drawStatic();\n    this.draw();\n  }\n\n  setToken(token: TokenRecord)','map update');
 once('    this.camera = zoomAt(this.camera, { x: this.width / 2, y: this.height / 2 }, this.camera.scale * factor);\n    this.draw();',

@@ -78,21 +78,26 @@ test("Realtime usa V1 em todos os frames e recebe broadcasts", () => {
   assert.equal(states.at(-1), "connected");
   const sentAfterJoin = socket.sent.length;
   assert.equal(room.send("token.preview", { tokenId: "t1", x: 10, y: 20 }), true);
-  assert.equal(socket.sent.length, sentAfterJoin, "pointer movement must stay local");
+  assert.equal(socket.sent.length, sentAfterJoin + 1, "one-shot drop preview is broadcast");
+  assert.equal(socket.sent.at(-1).event, "broadcast");
+  assert.equal(socket.sent.at(-1).payload.event, "token.preview");
 
   socket.receive({
     topic: join.topic, event: "broadcast",
     payload: { type: "broadcast", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } },
     ref: null, join_ref: join.join_ref,
   });
-  assert.deepEqual(received, [], "legacy drag previews must be ignored");
+  assert.deepEqual(received, [{ topic: "room-topic", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } }]);
 
   socket.receive({
     topic: join.topic, event: "broadcast",
     payload: { type: "broadcast", event: "state.changed", payload: { revision: 12 } },
     ref: null, join_ref: join.join_ref,
   });
-  assert.deepEqual(received, [{ topic: "room-topic", event: "state.changed", payload: { revision: 12 } }]);
+  assert.deepEqual(received, [
+    { topic: "room-topic", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } },
+    { topic: "room-topic", event: "state.changed", payload: { revision: 12 } },
+  ]);
 
   room.close();
   assert.equal(socket.readyState, MockWebSocket.CLOSED);
@@ -104,7 +109,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   const canvas = await readFile(new URL("../src/canvas.ts", import.meta.url), "utf8");
   assert.ok(main.includes("state.changed"));
   assert.ok(main.includes("revision !== activeRevision + 1"));
-  assert.ok(main.includes("8000 : 1200"));
+  assert.ok(main.includes("8000 : 450"));
   assert.ok(canvas.includes("lastPreviewAt >= 8"));
   assert.ok(canvas.includes("Math.round(x/gridSize)*gridSize"));
   assert.ok(canvas.includes("Math.round(y/gridSize)*gridSize"));
@@ -117,13 +122,24 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);"));
   assert.ok(canvas.includes("private staticCtx: CanvasRenderingContext2D;"));
   assert.ok(canvas.includes("private drawStatic(): void"));
+  assert.ok(canvas.includes("this.mapImage.decoding = 'async';"));
+  assert.ok(canvas.includes("this.mapImage.fetchPriority = 'high';"));
+  assert.ok(canvas.includes("this.mapImage.decode().then(redraw).catch(redraw)"));
+  assert.ok(canvas.includes("contextrestored"));
   assert.ok(canvas.includes("ctx.clearRect(0,0,this.width,this.height)"));
   assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
   assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
   assert.ok(canvas.includes("private drawDirty(): void"));
   assert.ok(canvas.includes("this.drawTokenDirty(token,previous,snapped)"));
   assert.ok(main.includes("onPreview: () => {},"));
-  assert.ok(!main.includes("realtime?.send('token.preview'"));
+  assert.equal(main.split("realtime?.send('token.preview'").length - 1, 1, "only one preview is sent per drop");
+  assert.ok(main.includes("onPreview: () => {},"));
   assert.ok(canvas.includes("this.callbacks.onCommitMove(token, position.x, position.y)"));
-  assert.ok(canvas.includes("2500"));
+  assert.ok(canvas.includes("5000"));
+  const commit = main.indexOf("onCommitMove: async (token, x, y) =>");
+  const preview = main.indexOf("realtime?.send('token.preview', { tokenId: token.id, x, y });", commit);
+  const persist = main.indexOf("await moveToken(activeMap!.id, token.id, x, y);", commit);
+  assert.ok(commit >= 0 && preview > commit && persist > preview, "broadcast target before waiting for persistence");
+  assert.ok(main.includes("realtime?.send('token.committed', { tokenId: updated.id, x: updated.x, y: updated.y, version: updated.version });"));
+  assert.ok(main.includes("event.event === 'token.committed'"));
 });

@@ -170,9 +170,6 @@ export class RealtimeRoom {
       }
 
       if (packet.event === "broadcast" && typeof payload.event === "string") {
-        // Drag previews are intentionally local-only. Ignore stale clients still
-        // publishing them so a remote pointer can never tug a token mid-drag.
-        if (payload.event === "token.preview" || payload.event === "token.preview.end") return;
         this.onEvent({
           event: payload.event,
           payload: payload.payload && typeof payload.payload === "object"
@@ -222,9 +219,7 @@ export class RealtimeRoom {
   }
 
   send(event: string, payload: Record<string, unknown>): boolean {
-    // Do not put pointer movement on the network. Only committed map changes
-    // are shared; this also keeps the channel quiet while someone is dragging.
-    if (event === "token.preview" || event === "token.preview.end") return true;
+    // Drag frames stay local; the client emits one preview only after pointer-up.
     const socket = this.socket;
     if (!socket || socket.readyState !== WebSocket.OPEN || !this.joined || this.state !== "connected") return false;
     try {
