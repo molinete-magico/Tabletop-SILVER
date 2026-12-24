@@ -39,7 +39,7 @@ function applyPatoBranding(): void {
     }
   });
   document.querySelectorAll<HTMLImageElement>('img[alt="M"], img[aria-label="M"]').forEach(el => { el.hidden = true; });
-  document.querySelectorAll<SVGElement>('svg[aria-label="M"], svg[title="M"]').forEach(el => { el.hidden = true; });
+  document.querySelectorAll<SVGElement>('svg[aria-label="M"], svg[title="M"]').forEach(el => { el.style.display = 'none'; });
 
   if (!document.querySelector('canvas') && /mesa virtual|^mesa$/i.test(document.title)) {
     document.title = 'Pato Tabletop';
