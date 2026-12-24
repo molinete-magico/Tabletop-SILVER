@@ -12,4 +12,6 @@ rmSync(destination, { recursive: true, force: true });
 mkdirSync(destination, { recursive: true });
 writeFileSync(archivePath, archive);
 execFileSync('tar', ['-xzf', archivePath, '-C', destination], { stdio: 'inherit' });
+writeFileSync(resolve(destination, 'src/realtime.ts'), readFileSync(resolve(source, 'realtime.ts')));
+writeFileSync(resolve(destination, 'tests/realtime-contract.test.mjs'), readFileSync(resolve(source, 'realtime-contract.test.mjs')));
 console.log(`Source extracted to ${destination}`);
