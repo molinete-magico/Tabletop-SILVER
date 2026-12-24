@@ -9,19 +9,6 @@ function replaceOnce(source, pattern, replacement, label) {
 }
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
-const apiSource = readFileSync(resolve(root, "src/api.ts"), "utf8");
-const apiIndex = apiSource.indexOf("moveToken");
-console.log("API_MOVE:" + (apiIndex < 0 ? "NOT_FOUND" : apiSource.slice(Math.max(0,apiIndex-300),apiIndex+1800).replaceAll(String.fromCharCode(10)," | ")));
-const edgePath = resolve(root, "supabase/functions/mesa-api/index.ts");
-const edgeSource = readFileSync(edgePath, "utf8");
-for (const term of ["move-token", "move_token", "token.move", "moveToken"]) {
-  const i = edgeSource.indexOf(term);
-  if (i >= 0) console.log("EDGE_MOVE_" + term + ":" + edgeSource.slice(Math.max(0,i-250),Math.min(edgeSource.length,i+1500)).replaceAll(String.fromCharCode(10)," | "));
-}
-for (const term of ["function applyEvent", "function handleRealtimeEvent", "onCommitMove:", "moveToken(", "state.changed", "realtime?.send"]) {
-  const i = main.indexOf(term);
-  console.log("SNIPPET_" + term + ":" + (i < 0 ? "NOT_FOUND" : main.slice(Math.max(0,i-250),Math.min(main.length,i+1050)).replaceAll(String.fromCharCode(10)," | ")));
-}
 main = replaceOnce(main, /let zoomRefreshInterval: number \| null = null;\n/, (match) => match + [
   "let realtimeSyncInterval: number | null = null;",
   "let syncInFlight: Promise<void> | null = null;",
