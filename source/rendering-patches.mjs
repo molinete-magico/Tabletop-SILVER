@@ -117,8 +117,10 @@ const drag=`      this.previews.set(token.id, { x, y });
       this.draw();`;
 if(!s.includes(drag))throw new Error('drag target missing');
 s=s.replace(drag,`      const previous=this.previews.get(token.id)??{x:token.x,y:token.y};
-      this.previews.set(token.id,{x,y});
-      this.drawTokenDirty(token,previous,{x,y});`);
+      const gridSize=this.map.gridSize;
+      const snapped={x:Math.round(x/gridSize)*gridSize,y:Math.round(y/gridSize)*gridSize};
+      this.previews.set(token.id,snapped);
+      this.drawTokenDirty(token,previous,snapped);`);
 const anim=`      const progress = Math.min(1, (now - animation.startedAt) / animation.duration);
       const eased = 1 - Math.pow(1 - progress, 3);
       this.previews.set(tokenId, {
