@@ -8,7 +8,7 @@ execFileSync('node', ['scripts/extract-source.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/rendering-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/mobile-rendering-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/token-handoff-patches.mjs'], { stdio: 'inherit' });
-execFileSync('node', ['source/ui-patches.mjs'], { stdio: 'inherit' });
+execFileSync('node', ['source/branding-patches.mjs'], { stdio: 'inherit' });
 execFileSync(resolve(root, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json'], { cwd: source, stdio: 'inherit' });
 execFileSync(process.execPath, ['--test', 'tests/realtime-contract.test.mjs'], { cwd: source, stdio: 'inherit' });
 cpSync(resolve(source, 'public'), resolve(source, 'dist'), { recursive: true });
