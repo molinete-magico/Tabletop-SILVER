@@ -85,7 +85,7 @@ main = replaceOnce(main, "function handleConnectionState(state: ConnectionState)
 writeFileSync(resolve(root, "src/main.ts"), main);
 
 let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
-canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private previewFrames = new Map<string, number>();\n", "preview timers and frames");
+canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private animations = new Map<string, { from: Point; to: Point; startedAt: number; duration: number }>();\n  private animationFrame: number | null = null;\n", "shared token animation state");
 
 canvas = replaceOnce(canvas, /  setTokens\(tokens: TokenRecord\[\]\): void \{[\s\S]*?\n  \}/, () => [
   "  setTokens(tokens: TokenRecord[]): void {",
@@ -114,8 +114,11 @@ canvas = replaceOnce(canvas, "    this.tokenImages.delete(tokenId);\n    this.pr
 
 canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: number\): void \{[\s\S]*?\n  \}\n\n  clearPreview\(tokenId: string\): void \{[\s\S]*?\n  \}/, () => [
   "  setPreview(tokenId: string, x: number, y: number): void {",
-  "    const frame = this.previewFrames.get(tokenId);",
-  "    if (frame !== undefined) { cancelAnimationFrame(frame); this.previewFrames.delete(tokenId); }",
+  "    this.animations.delete(tokenId);",
+  "    if (this.animations.size === 0 && this.animationFrame !== null) {",
+  "      cancelAnimationFrame(this.animationFrame);",
+  "      this.animationFrame = null;",
+  "    }",
   "    this.previews.set(tokenId, { x, y });",
   "    const previous = this.previewTimers.get(tokenId);",
   "    if (previous !== undefined) window.clearTimeout(previous);",
@@ -132,40 +135,48 @@ canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: numbe
   "    const timer = this.previewTimers.get(tokenId);",
   "    if (timer !== undefined) window.clearTimeout(timer);",
   "    this.previewTimers.delete(tokenId);",
-  "    const frame = this.previewFrames.get(tokenId);",
-  "    if (frame !== undefined) cancelAnimationFrame(frame);",
-  "    this.previewFrames.delete(tokenId);",
+  "    this.animations.delete(tokenId);",
+  "    if (this.animations.size === 0 && this.animationFrame !== null) {",
+  "      cancelAnimationFrame(this.animationFrame);",
+  "      this.animationFrame = null;",
+  "    }",
   "    this.previews.delete(tokenId);",
   "    this.draw();",
   "  }",
   "",
   "  private animatePreview(tokenId: string, from: Point, to: Point, duration: number): void {",
-  "    const previousFrame = this.previewFrames.get(tokenId);",
-  "    if (previousFrame !== undefined) cancelAnimationFrame(previousFrame);",
   "    const timer = this.previewTimers.get(tokenId);",
   "    if (timer !== undefined) window.clearTimeout(timer);",
   "    this.previewTimers.delete(tokenId);",
-  "    const startedAt = performance.now();",
-  "    const tick = (now: number): void => {",
-  "      const progress = Math.min(1, (now - startedAt) / duration);",
+  "    this.animations.set(tokenId, { from, to, startedAt: performance.now(), duration });",
+  "    this.previews.set(tokenId, from);",
+  "    if (this.animationFrame === null) {",
+  "      this.animationFrame = requestAnimationFrame((now) => this.animateFrames(now));",
+  "    }",
+  "  }",
+  "",
+  "  private animateFrames(now: number): void {",
+  "    this.animationFrame = null;",
+  "    for (const [tokenId, animation] of this.animations) {",
+  "      const progress = Math.min(1, (now - animation.startedAt) / animation.duration);",
   "      const eased = 1 - Math.pow(1 - progress, 3);",
   "      this.previews.set(tokenId, {",
-  "        x: from.x + (to.x - from.x) * eased,",
-  "        y: from.y + (to.y - from.y) * eased,",
+  "        x: animation.from.x + (animation.to.x - animation.from.x) * eased,",
+  "        y: animation.from.y + (animation.to.y - animation.from.y) * eased,",
   "      });",
-  "      this.draw();",
-  "      if (progress < 1) {",
-  "        this.previewFrames.set(tokenId, requestAnimationFrame(tick));",
-  "      } else {",
-  "        this.previewFrames.delete(tokenId);",
-  "        this.clearPreview(tokenId);",
+  "      if (progress >= 1) {",
+  "        this.animations.delete(tokenId);",
+  "        this.previews.delete(tokenId);",
   "      }",
-  "    };",
-  "    this.previewFrames.set(tokenId, requestAnimationFrame(tick));",
+  "    }",
+  "    this.draw();",
+  "    if (this.animations.size > 0) {",
+  "      this.animationFrame = requestAnimationFrame((nextNow) => this.animateFrames(nextNow));",
+  "    }",
   "  }"
-].join("\n"), "short eased committed token movement");
+].join("\n"), "shared 140ms eased token movement");
 
-canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    for (const timer of this.previewTimers.values()) window.clearTimeout(timer);\n    this.previewTimers.clear();\n    for (const frame of this.previewFrames.values()) cancelAnimationFrame(frame);\n    this.previewFrames.clear();\n", "cleanup preview timers and animations");
+canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    for (const timer of this.previewTimers.values()) window.clearTimeout(timer);\n    this.previewTimers.clear();\n    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);\n    this.animationFrame = null;\n    this.animations.clear();\n", "cleanup preview timers and animation loop");
 canvas = replaceOnce(canvas, "      if (now - this.lastPreviewAt >= 65) {\n", "      if (now - this.lastPreviewAt >= 33) {\n", "30fps drag preview");
 
 canvas = replaceOnce(canvas, /        const position = this\.previews\.get\(token\.id\) \?\? drag\.startPosition;\n        this\.callbacks\.onPreviewEnd\(token\.id\);\n        this\.callbacks\.onCommitMove\(token, position\.x, position\.y\);/, [
