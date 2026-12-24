@@ -23,7 +23,8 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
   const pathValue = req.query.path;
   const path = Array.isArray(pathValue) ? pathValue.join('/') : (pathValue ?? '');
   const query = req.url?.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-  const upstreamUrl = `${supabaseUrl.replace(/\\/$/, '')}/functions/v1/mesa-api/${path}${query}`;
+  const baseUrl = supabaseUrl.endsWith('/') ? supabaseUrl.slice(0, -1) : supabaseUrl;
+  const upstreamUrl = `${baseUrl}/functions/v1/mesa-api/${path}${query}`;
   const headers = new Headers();
 
   for (const key of ['content-type', 'cookie', 'x-share-token', 'x-forwarded-for', 'origin']) {
