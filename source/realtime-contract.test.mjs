@@ -1,13 +1,105 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { RealtimeRoom } from "../dist/src/realtime.js";
 
-const realtime = await readFile(new URL('../src/realtime.ts', import.meta.url), 'utf8');
+class MockWebSocket {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSING = 2;
+  static CLOSED = 3;
+  static instances = [];
+  constructor(url) {
+    this.url = url;
+    this.readyState = MockWebSocket.CONNECTING;
+    this.listeners = new Map();
+    this.sent = [];
+    MockWebSocket.instances.push(this);
+  }
+  addEventListener(type, callback) {
+    const list = this.listeners.get(type) ?? [];
+    list.push(callback);
+    this.listeners.set(type, list);
+  }
+  emit(type, event = {}) {
+    for (const callback of this.listeners.get(type) ?? []) callback(event);
+  }
+  open() {
+    this.readyState = MockWebSocket.OPEN;
+    this.emit("open");
+  }
+  send(value) { this.sent.push(JSON.parse(value)); }
+  receive(value) { this.emit("message", { data: JSON.stringify(value) }); }
+  close() {
+    this.readyState = MockWebSocket.CLOSED;
+    this.emit("close");
+  }
+}
 
-test('Realtime usa o formato de protocolo declarado e canal público com publishable key', () => {
-  assert.match(realtime, /vsn=2\.0\.0/);
-  assert.match(realtime, /JSON\.stringify\(\[\s*this\.joinRef,[\s\S]*?'phx_join'/);
-  assert.match(realtime, /private: false/);
-  assert.doesNotMatch(realtime, /access_token:\s*this\.publishableKey/);
-  assert.match(realtime, /packet\[0\] === this\.joinRef/);
+test("Realtime usa V1 em todos os frames e recebe broadcasts", () => {
+  const intervals = new Map();
+  let nextTimer = 0;
+  globalThis.WebSocket = MockWebSocket;
+  globalThis.document = {
+    visibilityState: "visible",
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.window = {
+    setInterval(callback) { const id = ++nextTimer; intervals.set(id, callback); return id; },
+    clearInterval(id) { intervals.delete(id); },
+    setTimeout() { return ++nextTimer; },
+    clearTimeout() {},
+  };
+
+  const received = [];
+  const states = [];
+  const room = new RealtimeRoom(
+    "https://example.supabase.co", "sb_publishable_test", "room-topic",
+    (event) => received.push(event), (state) => states.push(state),
+  );
+  const socket = MockWebSocket.instances.at(-1);
+  assert.ok(socket);
+  assert.match(socket.url, /vsn=1\.0\.0/);
+  socket.open();
+
+  const join = socket.sent[0];
+  assert.ok(join && !Array.isArray(join));
+  assert.equal(join.event, "phx_join");
+  assert.equal(join.topic, "realtime:mesa:room-topic");
+  assert.equal(join.payload.config.private, false);
+  assert.equal(join.join_ref, join.ref);
+  assert.equal("access_token" in join.payload, false);
+
+  socket.receive({
+    topic: join.topic, event: "phx_reply", payload: { status: "ok" },
+    ref: join.ref, join_ref: join.join_ref,
+  });
+  assert.equal(states.at(-1), "connected");
+  assert.equal(room.send("token.preview", { tokenId: "t1", x: 10, y: 20 }), true);
+  assert.equal(socket.sent.at(-1).event, "broadcast");
+
+  socket.receive({
+    topic: join.topic, event: "broadcast",
+    payload: { type: "broadcast", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 } },
+    ref: null, join_ref: join.join_ref,
+  });
+  assert.deepEqual(received, [{
+    topic: "room-topic", event: "token.preview", payload: { tokenId: "t2", x: 40, y: 50 },
+  }]);
+
+  room.close();
+  assert.equal(socket.readyState, MockWebSocket.CLOSED);
+  assert.equal(intervals.size, 0);
+});
+
+test("clientes recuperam revisões perdidas e preservam preview até o commit", async () => {
+  const main = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
+  const canvas = await readFile(new URL("../src/canvas.ts", import.meta.url), "utf8");
+  assert.match(main, /event\.event === "state\.changed"\) syncState\(\)/);
+  assert.match(main, /revision !== activeRevision \+ 1/);
+  assert.match(main, /state === "connected" \? 8000 : 1200/);
+  assert.match(canvas, /lastPreviewAt >= 33/);
+  assert.match(canvas, /this\.callbacks\.onCommitMove\(token, position\.x, position\.y\)/);
+  assert.match(canvas, /2500\)/);
 });
