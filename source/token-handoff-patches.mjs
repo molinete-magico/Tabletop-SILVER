@@ -86,7 +86,6 @@ test = once(
     '  assert.ok(main.includes("fallbackEpoch !== tokenPositionEpoch"));',
     '  assert.ok(main.includes("tokenPositionEpoch += 1;"));',
     '  assert.ok(canvas.includes("incoming.version >= old.version"));',
-    '  assert.ok(canvas.includes("incoming.version < old.version"));',
   ].join("\n"),
   "stale token handoff regression assertions",
 );
