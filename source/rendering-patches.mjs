@@ -18,7 +18,7 @@ once(`    this.element = document.createElement('canvas');
     host.append(this.element);`,`    this.staticElement = document.createElement('canvas');
     this.staticElement.id = 'map-background';
     this.staticElement.setAttribute('aria-hidden', 'true');
-    const staticContext = this.staticElement.getContext('2d', { alpha: false, desynchronized: true });
+    const staticContext = this.staticElement.getContext('2d', { alpha: true, desynchronized: true });
     if (!staticContext) throw new Error('Este navegador não oferece suporte ao canvas necessário para a mesa.');
     this.staticCtx = staticContext;
     this.element = document.createElement('canvas');
@@ -57,15 +57,16 @@ s=s.slice(0,a)+`  private draw(): void {
     if (this.staticFrame !== null) return;
     this.staticFrame = requestAnimationFrame(() => {
       this.staticFrame = null; const ctx = this.staticCtx;
-      ctx.setTransform(this.dpr,0,0,this.dpr,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,this.width,this.height);
-      if (!this.mapImage.complete || !this.mapImage.naturalWidth) return;
+      ctx.setTransform(this.dpr,0,0,this.dpr,0,0); ctx.clearRect(0,0,this.width,this.height);
       ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);
-      ctx.drawImage(this.mapImage,0,0,this.map.width,this.map.height); this.drawGrid(ctx); ctx.restore();
+      if (this.mapImage.complete && this.mapImage.naturalWidth) {
+        ctx.drawImage(this.mapImage,0,0,this.map.width,this.map.height);
+      }
+      this.drawGrid(ctx); ctx.restore();
     });
   }
   private drawNow(): void {
     const ctx=this.ctx; ctx.setTransform(this.dpr,0,0,this.dpr,0,0); ctx.clearRect(0,0,this.width,this.height);
-    if (!this.mapImage.complete || !this.mapImage.naturalWidth) return;
     ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);
     for(const token of this.tokens) this.drawToken(ctx,token); ctx.restore();
   }
@@ -96,7 +97,7 @@ writeFileSync(file,s);
 const css=resolve(root,'public/styles.css'); let styles=readFileSync(css,'utf8');
 const old='#map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }';
 if(!styles.includes(old))throw new Error('canvas CSS missing');
-styles=styles.replace(old,'#map-background, #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }\n#map-background { z-index: 0; pointer-events: none; }\n#map-canvas { z-index: 1; touch-action: none; cursor: grab; }');
+styles=styles.replace(old,'#map-background, #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }\n#map-background { z-index: 0; pointer-events: none; background: #17191f; }\n#map-canvas { z-index: 1; touch-action: none; cursor: grab; }');
 writeFileSync(css,styles);
 console.log('Hybrid renderer applied.');
 const preview=`    this.previews.set(tokenId, { x, y });
