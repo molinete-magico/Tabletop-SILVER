@@ -72,7 +72,7 @@ main = replaceOnce(main, /async function syncState\(\): Promise<void> \{[\s\S]*?
   "",
   "function configureSyncFallback(state: ConnectionState): void {",
   "  if (realtimeSyncInterval !== null) window.clearInterval(realtimeSyncInterval);",
-  "  const cadence = state === 'connected' ? 8000 : 1200;",
+  "  const cadence = state === 'connected' ? 8000 : 450;",
   "  realtimeSyncInterval = window.setInterval(() => {",
   "    if (!activeMap || document.visibilityState !== 'visible') return;",
   "    syncState().catch(() => undefined);",
