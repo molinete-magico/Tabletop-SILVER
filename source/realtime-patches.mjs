@@ -50,7 +50,7 @@ main = replaceOnce(main, /async function syncState\(\): Promise<void> \{[\s\S]*?
   "  const task = (async () => {",
   "    do {",
   "      syncQueued = false;",
-  "      const mapId = activeMap?.id;",
+  "      const mapId: string | undefined = activeMap?.id;",
   "      if (!mapId) return;",
   "      const response = shareToken",
   "        ? await getShareState(shareToken, activeRevision)",
