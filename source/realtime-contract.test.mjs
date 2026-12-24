@@ -115,6 +115,9 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);"));
   assert.ok(canvas.includes("private staticCtx: CanvasRenderingContext2D;"));
   assert.ok(canvas.includes("private drawStatic(): void"));
+  assert.ok(canvas.includes("ctx.clearRect(0,0,this.width,this.height)"));
+  assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
+  assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
   assert.ok(canvas.includes("private drawDirty(): void"));
   assert.ok(canvas.includes("this.drawTokenDirty(token,previous,{x,y})"));
   assert.ok(main.includes("onPreview: () => {},"));
