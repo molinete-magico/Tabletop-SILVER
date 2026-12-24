@@ -57,19 +57,21 @@ writeFileSync(mainPath, main);
 
 const canvasPath = resolve(root, "src/canvas.ts");
 let canvas = readFileSync(canvasPath, "utf8");
-canvas = once(
-  canvas,
-  "    const previous = new Map(this.tokens.map((token) => [token.id, token]));\\n    this.tokens = tokens;",
-  [
-    "    const previous = new Map(this.tokens.map((token) => [token.id, token]));",
-    "    this.tokens = tokens.map((incoming) => {",
-    "      const old = previous.get(incoming.id);",
-    "      if (!old || incoming.version >= old.version) return incoming;",
-    "      return { ...incoming, x: old.x, y: old.y, version: old.version };",
-    "    });",
-  ].join("\\n"),
-  "ignore older token versions in canvas snapshots",
-);
+const setTokensStart = canvas.indexOf("  setTokens(tokens: TokenRecord[]): void {");
+if (setTokensStart < 0) throw new Error("Movement handoff patch target missing: setTokens method");
+const assignment = canvas.indexOf("    this.tokens = tokens;", setTokensStart);
+const methodEnd = canvas.indexOf("\n  }", setTokensStart);
+if (assignment < 0 || methodEnd < 0 || assignment > methodEnd) {
+  throw new Error("Movement handoff patch target missing: setTokens assignment");
+}
+const monotonicAssignment = [
+  "    this.tokens = tokens.map((incoming) => {",
+  "      const old = previous.get(incoming.id);",
+  "      if (!old || incoming.version >= old.version) return incoming;",
+  "      return { ...incoming, x: old.x, y: old.y, version: old.version };",
+  "    });",
+].join("\n");
+canvas = canvas.slice(0, assignment) + monotonicAssignment + canvas.slice(assignment + "    this.tokens = tokens;".length);
 writeFileSync(canvasPath, canvas);
 
 const testPath = resolve(root, "tests/realtime-contract.test.mjs");
