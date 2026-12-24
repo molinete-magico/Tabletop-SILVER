@@ -11,7 +11,7 @@ Não existe mestre, jogador ou dono de token. Um único código compartilhado pe
 - Interface TypeScript sem framework, HTML/CSS e Canvas 2D.
 - Vercel hospeda os arquivos estáticos e o proxy HTTP em `/api/*`.
 - Supabase Postgres armazena mapas, tokens, sessões e eventos; Storage mantém imagens em buckets privados.
-- A Edge Function `mesa-api` autentica o código do grupo e os links por mapa. Movimentos finais usam RPCs SQL transacionais e o Realtime distribui prévias de arraste e avisos de atualização.
+- A Edge Function `mesa-api` autentica o código do grupo e os links por mapa. Movimentos finais usam RPCs SQL transacionais. Durante o arraste, a posição é calculada e renderizada localmente; ao soltar, um único broadcast antecipa a posição para os outros participantes enquanto a gravação acontece. Após a confirmação, outro broadcast leve leva as coordenadas e a versão persistidas, sem exigir uma leitura HTTP adicional para atualizar o token.
 
 ## Fonte e build
 
