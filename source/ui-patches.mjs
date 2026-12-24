@@ -109,7 +109,7 @@ function updatePatoPageIdentity(): void {
       if (el.children.length || el.dataset.patoMesaHidden) continue;
       if (el.textContent?.trim() !== 'Mesa') continue;
       const context = el.parentElement?.parentElement?.textContent ?? '';
-      if (/Pato\\s*Tabletop/i.test(context)) {
+      if (/Pato\s*Tabletop/i.test(context)) {
         (el.parentElement ?? el).hidden = true;
         (el.parentElement ?? el).dataset.patoMesaHidden = 'true';
       }
