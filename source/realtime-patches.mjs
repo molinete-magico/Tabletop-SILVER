@@ -9,12 +9,10 @@ function replaceOnce(source, pattern, replacement, label) {
 }
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
-const snippets = {};
 for (const term of ["function applyEvent", "function handleRealtimeEvent", "onCommitMove:", "moveToken(", "state.changed", "realtime?.send"]) {
   const i = main.indexOf(term);
-  snippets[term] = i < 0 ? "NOT_FOUND" : main.slice(Math.max(0,i-350), Math.min(main.length,i+1600));
+  console.log("SNIPPET_" + term + ":" + (i < 0 ? "NOT_FOUND" : main.slice(Math.max(0,i-250),Math.min(main.length,i+1050)).replaceAll(String.fromCharCode(10)," | ")));
 }
-console.log("MAIN_SNIPPETS:" + JSON.stringify(snippets));
 main = replaceOnce(main, /let zoomRefreshInterval: number \| null = null;\n/, (match) => match + [
   "let realtimeSyncInterval: number | null = null;",
   "let syncInFlight: Promise<void> | null = null;",
