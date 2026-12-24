@@ -1,0 +1,8 @@
+export function unpack(b) {
+let pos=10,bit=0;const bits=n=>{let v=0;for(let i=0;i<n;i++){v|=((b[pos]>>bit)&1)<<i;if(++bit===8){bit=0;pos++}}return v};
+const tree=l=>{let counts=Array(16).fill(0),next=Array(16).fill(0),m={};for(const n of l)counts[n]++;let code=0;counts[0]=0;for(let n=1;n<=15;n++){code=(code+counts[n-1])<<1;next[n]=code}l.forEach((n,i)=>{if(n)m[n+":"+next[n]++]=i});return m};
+const sym=t=>{let c=0;for(let n=1;n<=15;n++){c=(c<<1)|bits(1);let v=t[n+":"+c];if(v!==undefined)return v}throw Error("bad")};
+let out=[],last=0;const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+while(!last){last=bits(1);let typ=bits(2);if(typ===0){if(bit){bit=0;pos++}let n=bits(16);bits(16);while(n--)out.push(bits(8));continue}let lt,dt;if(typ===1){lt=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));dt=tree(Array(32).fill(5))}else{let nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,cl=Array(19).fill(0),order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];for(let i=0;i<nc;i++)cl[order[i]]=bits(3);let ct=tree(cl),lens=[];while(lens.length<nl+nd){let v=sym(ct);if(v<16)lens.push(v);else{let n=v===16?bits(2)+3:v===17?bits(3)+3:bits(7)+11;let val=v===16?lens[lens.length-1]:0;while(n--)lens.push(val)}}lt=tree(lens.slice(0,nl));dt=tree(lens.slice(nl))}while(true){let v=sym(lt);if(v<256){out.push(v);continue}if(v===256)break;let len=lb[v-257]+bits(le[v-257]);let d=sym(dt),dist=db[d]+bits(d<4?0:(d>>1)-1);while(len--)out.push(out[out.length-dist])}}
+return Uint8Array.from(out);
+}
