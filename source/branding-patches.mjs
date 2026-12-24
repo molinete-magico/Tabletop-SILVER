@@ -31,6 +31,7 @@ function applyPatoBranding(): void {
   document.querySelectorAll<HTMLElement>(
     '.brand-mark, .logo-mark, .brand-icon, .logo-icon, .brand-symbol, .logo-symbol, [data-brand-mark], [data-logo-mark]'
   ).forEach(el => { el.hidden = true; });
+  document.querySelectorAll<HTMLElement>('.login-mark').forEach(el => el.remove());
   document.querySelectorAll<HTMLElement>('body *').forEach(el => {
     if (el.children.length === 0 && el.textContent?.trim() === 'M' &&
         !el.closest('canvas, .map-canvas, [data-map-canvas]')) {
