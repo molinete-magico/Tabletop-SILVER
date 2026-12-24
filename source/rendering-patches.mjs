@@ -97,7 +97,7 @@ writeFileSync(file,s);
 const css=resolve(root,'public/styles.css'); let styles=readFileSync(css,'utf8');
 const old='#map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }';
 if(!styles.includes(old))throw new Error('canvas CSS missing');
-styles=styles.replace(old,'#map-background, #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }\n#map-background { z-index: 0; pointer-events: none; background: #17191f; }\n#map-canvas { z-index: 1; touch-action: none; cursor: grab; }');
+styles=styles.replace(old,'#map-background, #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }\n#map-background { z-index: 0; pointer-events: none; background: #000000; }\n#map-canvas { z-index: 1; touch-action: none; cursor: grab; }');
 writeFileSync(css,styles);
 console.log('Hybrid renderer applied.');
 const preview=`    const gridSize = this.map.gridSize;
