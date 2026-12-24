@@ -85,7 +85,7 @@ main = replaceOnce(main, "function handleConnectionState(state: ConnectionState)
 writeFileSync(resolve(root, "src/main.ts"), main);
 
 let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
-canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private animations = new Map<string, { from: Point; to: Point; startedAt: number; duration: number }>();\n  private animationFrame: number | null = null;\n", "shared token animation state");
+canvas = replaceOnce(canvas, "  private previews = new Map<string, Point>();\n", "  private previews = new Map<string, Point>();\n  private previewTimers = new Map<string, number>();\n  private animations = new Map<string, { from: Point; to: Point; startedAt: number; duration: number }>();\n  private animationFrame: number | null = null;\n  private drawFrame: number | null = null;\n", "shared token animation state");
 
 canvas = replaceOnce(canvas, /  setTokens\(tokens: TokenRecord\[\]\): void \{[\s\S]*?\n  \}/, () => [
   "  setTokens(tokens: TokenRecord[]): void {",
@@ -169,7 +169,7 @@ canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: numbe
   "        this.previews.delete(tokenId);",
   "      }",
   "    }",
-  "    this.draw();",
+  "    this.drawNow();",
   "    if (this.animations.size > 0) {",
   "      this.animationFrame = requestAnimationFrame((nextNow) => this.animateFrames(nextNow));",
   "    }",
@@ -177,6 +177,18 @@ canvas = replaceOnce(canvas, /  setPreview\(tokenId: string, x: number, y: numbe
 ].join("\n"), "shared 140ms eased token movement");
 
 canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    for (const timer of this.previewTimers.values()) window.clearTimeout(timer);\n    this.previewTimers.clear();\n    if (this.animationFrame !== null) cancelAnimationFrame(this.animationFrame);\n    this.animationFrame = null;\n    this.animations.clear();\n", "cleanup preview timers and animation loop");
+canvas = replaceOnce(canvas, /  (?:private )?draw\(\): void \{/, (match) => [
+  "  private draw(): void {",
+  "    if (this.drawFrame !== null) return;",
+  "    this.drawFrame = requestAnimationFrame(() => {",
+  "      this.drawFrame = null;",
+  "      this.drawNow();",
+  "    });",
+  "  }",
+  "",
+  "  private drawNow(): void {"
+].join("\n"), "frame-coalesced canvas drawing");
+canvas = replaceOnce(canvas, "    this.resizeObserver.disconnect();\n", "    this.resizeObserver.disconnect();\n    if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);\n    this.drawFrame = null;\n", "cancel pending draw on destroy");
 canvas = replaceOnce(canvas, "      if (now - this.lastPreviewAt >= 65) {\n", "      if (now - this.lastPreviewAt >= 33) {\n", "30fps drag preview");
 
 canvas = replaceOnce(canvas, /        const position = this\.previews\.get\(token\.id\) \?\? drag\.startPosition;\n        this\.callbacks\.onPreviewEnd\(token\.id\);\n        this\.callbacks\.onCommitMove\(token, position\.x, position\.y\);/, [
