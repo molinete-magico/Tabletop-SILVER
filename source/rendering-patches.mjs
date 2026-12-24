@@ -106,9 +106,9 @@ s=s.replace('  private drawGrid(ctx: CanvasRenderingContext2D): void {',`  priva
     }
   }
   private drawGrid(ctx: CanvasRenderingContext2D): void {`);
-const dprMatch = s.match(/this\\.dpr\\s*=\\s*([^;]+);/);
+const dprMatch = s.match(/(\\bdpr\\s*=\\s*)([^;]+);/);
 if (!dprMatch) throw new Error('Canvas DPR assignment not found');
-s = s.replace(dprMatch[0], `this.dpr = Math.min((${dprMatch[1]}), 1.5);`);
+s = s.replace(dprMatch[0], `${dprMatch[1]}Math.min((${dprMatch[2]}), 1.5);`);
 writeFileSync(file,s);
 const css=resolve(root,'public/styles.css'); let styles=readFileSync(css,'utf8');
 const old='#map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }';
