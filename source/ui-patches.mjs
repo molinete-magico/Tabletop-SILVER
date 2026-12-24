@@ -86,3 +86,10 @@ edit('src/main.ts', s => {
   return s;
 });
 console.log('Contextual token interactions patched.');
+
+edit("src/main.ts", s => {
+  s = replace(s, "  const cards = maps.map((map) =>", "  const cardsFor = (items: MapRecord[]) => items.map((map) =>");
+  s = replace(s, "  root!.innerHTML = `\n    <main class=\"app-shell\">\n      <section class=\"library\">\n        <header class=\"library-header\">", "  const lastUsed = (map: MapRecord) => Date.parse(map.updatedAt ?? map.createdAt ?? \"\") || 0;\n  const sorted = [...maps].sort((a, b) => lastUsed(b) - lastUsed(a));\n  const cutoff = Date.now() - 86400000;\n  const recent = sorted.filter(map => lastUsed(map) >= cutoff);\n  const previous = sorted.filter(map => lastUsed(map) < cutoff);\n  root!.innerHTML = `\n    <main class=\"app-shell\">\n      <section class=\"library\">\n        <header class=\"library-header\">");
+  s = replace(s, "${maps.length ? `<div class=\"map-grid\">${cards}</div>` :", "${maps.length ? `${recent.length ? `<h2 class=\"section-title\">Recentes</h2><div class=\"map-grid\">${cardsFor(recent)}</div>` : \"\"}${previous.length ? `<h2 class=\"section-title\">Mesas anteriores</h2><div class=\"map-grid\">${cardsFor(previous)}</div>` : \"\"}` :");
+  return s;
+});
