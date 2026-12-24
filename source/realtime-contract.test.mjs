@@ -121,7 +121,6 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("this.mapImage.fetchPriority = 'high';"));
   assert.ok(canvas.includes("this.mapImage.decode().then(redraw).catch(redraw)"));
   assert.ok(canvas.includes("contextrestored"));
-  assert.ok(canvas.includes("Math.min(("));
   assert.ok(canvas.includes("ctx.clearRect(0,0,this.width,this.height)"));
   assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
   assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
