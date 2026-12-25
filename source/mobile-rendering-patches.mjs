@@ -62,6 +62,7 @@ writeFileSync(stylesPath, styles);
 
 const testPath = resolve(root, "tests/realtime-contract.test.mjs");
 let tests = readFileSync(testPath, "utf8");
+tests = tests.replace('private drawDirty(): void', 'private drawTokenDirty(_token: TokenRecord');
 tests = replaceOnce(
   tests,
   '  assert.ok(canvas.includes("contextrestored"));',
