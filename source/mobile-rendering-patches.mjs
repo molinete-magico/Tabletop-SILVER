@@ -33,6 +33,21 @@ canvas = replaceOnce(
   "restore cached background under dirty token regions",
 );
 
+// Avoid tearing and fractional dirty-rectangle seams on mobile compositors.
+// Reuse the cached map, but present a complete frame for token movement.
+canvas = canvas.replaceAll("desynchronized: true", "desynchronized: false");
+const dirtyStart = canvas.indexOf("  private drawTokenDirty(");
+const dirtyEnd = canvas.indexOf("  private drawGrid(", dirtyStart);
+if (dirtyStart < 0 || dirtyEnd < 0) throw new Error("Mobile dirty renderer target missing");
+canvas = canvas.slice(0, dirtyStart) + `  private drawTokenDirty(_token: TokenRecord, _before: Point, _after: Point): void {
+    if (this.drawFrame !== null) return;
+    this.drawFrame = requestAnimationFrame(() => {
+      this.drawFrame = null;
+      this.drawNow();
+    });
+  }
+` + canvas.slice(dirtyEnd);
+
 writeFileSync(canvasPath, canvas);
 
 const stylesPath = resolve(root, "public/styles.css");
@@ -55,7 +70,7 @@ tests = replaceOnce(
     '  assert.ok(canvas.includes("host.append(this.element);"));',
     '  assert.ok(!canvas.includes("host.append(this.staticElement, this.element);"));',
     '  assert.ok(canvas.includes("ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);"));',
-    '  assert.ok(canvas.includes("ctx.drawImage(this.staticElement,l*this.dpr,t*this.dpr,(r-l)*this.dpr,(b-t)*this.dpr,l,t,r-l,b-t);"));',
+    '  assert.ok(canvas.includes("private drawTokenDirty(_token: TokenRecord"));',
     '  const styles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");',
     '  assert.ok(styles.includes("background: #000000"));',
     '  assert.ok(!styles.includes("#map-background {"));',
