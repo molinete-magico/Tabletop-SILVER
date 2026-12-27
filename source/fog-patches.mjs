@@ -25,6 +25,7 @@ canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
     this.draw();
   }
 
+  setFogTool(tool: 'hide' | 'reveal' | null): void {
     this.fogTool = tool;
     this.fogPointerId = null;
     this.fogChanged = false;
