@@ -18,10 +18,24 @@ canvas = replaceOnce(canvas,
   "  private previews = new Map<string, Point>();\n",
   "  private previews = new Map<string, Point>();\n  private hiddenFogCells = new Set<string>();\n  private fogTool: 'hide' | 'reveal' | null = null;\n  private fogPointerId: number | null = null;\n  private fogChanged = false;\n",
   "fog canvas state");
-canvas = replaceOnce(canvas,
-  "  clearPreview(tokenId: string): void {\n    this.previews.delete(tokenId);\n    this.draw();\n  }\n",
-  "  clearPreview(tokenId: string): void {\n    this.previews.delete(tokenId);\n    this.draw();\n  }\n\n  setFogCells(cells: string[]): void {\n    this.hiddenFogCells = new Set(cells.filter((cell) => /^\\d+,\\d+$/.test(cell)));\n    this.draw();\n  }\n\n  setFogTool(tool: 'hide' | 'reveal' | null): void {\n    this.fogTool = tool;\n    this.fogPointerId = null;\n    this.fogChanged = false;\n    this.element.style.cursor = tool ? 'crosshair' : '';\n  }\n",
-  "fog canvas controls");
+const clearPreviewPattern = /  clearPreview\\(tokenId: string\\): void \\{[\\s\\S]*?\\n  \\}/;
+const clearPreviewMatch = canvas.match(clearPreviewPattern);
+if (!clearPreviewMatch) throw new Error("Patch target not found: fog canvas controls");
+canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
+
+  setFogCells(cells: string[]): void {
+    this.hiddenFogCells = new Set(cells.filter((cell) => /^\\d+,\\d+$/.test(cell)));
+    this.draw();
+  }
+
+  setFogTool(tool: 'hide' | 'reveal' | null): void {
+    this.fogTool = tool;
+    this.fogPointerId = null;
+    this.fogChanged = false;
+    this.element.style.cursor = tool ? 'crosshair' : '';
+  }
+`);
+
 canvas = replaceOnce(canvas,
   "      this.drawGrid(ctx);\n      for (const token of this.tokens) this.drawToken(ctx, token);",
   "      this.drawGrid(ctx);\n      this.drawFog(ctx);\n      for (const token of this.tokens) this.drawToken(ctx, token);",
