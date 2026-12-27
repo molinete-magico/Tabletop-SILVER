@@ -56,10 +56,7 @@ canvas = replaceOnce(canvas,
   "    this.pointers.delete(event.pointerId);\n    if (this.pinch) {",
   "    this.pointers.delete(event.pointerId);\n    if (this.fogPointerId === event.pointerId) {\n      this.fogPointerId = null;\n      if (this.fogChanged) this.callbacks.onFogChange([...this.hiddenFogCells]);\n      this.fogChanged = false;\n      return;\n    }\n    if (this.pinch) {",
   "fog pointer commit");
-canvas = replaceOnce(canvas,
-  "  private onPointerCancel = (event: PointerEvent): void => {\n    this.pointers.delete(event.pointerId);",
-  "  private onPointerCancel = (event: PointerEvent): void => {\n    this.pointers.delete(event.pointerId);\n    if (this.fogPointerId === event.pointerId) {\n      this.fogPointerId = null;\n      if (this.fogChanged) this.callbacks.onFogChange([...this.hiddenFogCells]);\n      this.fogChanged = false;\n      return;\n    }",
-  "fog pointer cancel");
+
 writeFileSync(resolve(root, "src/canvas.ts"), canvas);
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
