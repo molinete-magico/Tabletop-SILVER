@@ -48,12 +48,16 @@ async function shareSession(token: string): Promise<{ id: string } | null> {
 async function broadcast(topic: string, revision: number): Promise<void> {
   const endpoint = SUPABASE_URL.replace(/\/$/, '') + '/realtime/v1/api/broadcast/' +
     encodeURIComponent('mesa:' + topic) + '/events/state.changed';
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { apikey: SERVICE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ revision }),
-  });
-  if (!response.ok) console.error('Lighting realtime broadcast rejected:', response.status, await response.text());
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { apikey: SERVICE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision }),
+    });
+    if (!response.ok) console.error('Lighting realtime broadcast rejected:', response.status, await response.text());
+  } catch (error) {
+    console.error('Lighting realtime broadcast unavailable:', error);
+  }
 }
 async function route(request: Request): Promise<Response> {
   if (request.method !== 'PATCH') return fail('Método não permitido.', 405);
