@@ -60,16 +60,12 @@ async function broadcast(topic: string, revision: number): Promise<void> {
   }
 }
 async function route(request: Request): Promise<Response> {
-  if (request.method !== 'PATCH') return fail('Método não permitido.', 405);
+  if (request.method !== 'PATCH' && request.method !== 'GET') return fail('Método não permitido.', 405);
   const mapId = new URL(request.url).pathname.split('/').filter(Boolean).at(-1) ?? '';
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mapId)) return fail('Mapa não encontrado.', 404);
-  let input: Record<string, unknown>;
-  try { input = await request.json(); } catch { return fail('Corpo da solicitação inválido.'); }
-  const color = typeof input.lightingColor === 'string' ? input.lightingColor.trim() : '';
-  const intensity = typeof input.lightingIntensity === 'number' ? input.lightingIntensity : Number(input.lightingIntensity);
-  if (!/^#[0-9a-f]{6}$/i.test(color) || !Number.isInteger(intensity) || intensity < 0 || intensity > 100) return fail('Confira a cor HEX e a intensidade da iluminação.');
-
-  const { data: map, error: mapError } = await admin.from('maps').select('id,session_id,realtime_topic').eq('id', mapId).maybeSingle();
+  const { data: map, error: mapError } = await admin.from('maps')
+    .select('id,session_id,realtime_topic,lighting_color,lighting_intensity')
+    .eq('id', mapId).maybeSingle();
   if (mapError) throw mapError;
   if (!map) return fail('Mapa não encontrado.', 404);
   let authorized = await groupSession(request);
@@ -78,6 +74,15 @@ async function route(request: Request): Promise<Response> {
     authorized = Boolean(session && session.id === map.session_id);
   }
   if (!authorized) return fail('Você não tem acesso a esta mesa.', 403, 'forbidden');
+  if (request.method === 'GET') {
+    return json({ lightingColor: map.lighting_color ?? '#ffffff', lightingIntensity: Number(map.lighting_intensity ?? 0) });
+  }
+
+  let input: Record<string, unknown>;
+  try { input = await request.json(); } catch { return fail('Corpo da solicitação inválido.'); }
+  const color = typeof input.lightingColor === 'string' ? input.lightingColor.trim() : '';
+  const intensity = typeof input.lightingIntensity === 'number' ? input.lightingIntensity : Number(input.lightingIntensity);
+  if (!/^#[0-9a-f]{6}$/i.test(color) || !Number.isInteger(intensity) || intensity < 0 || intensity > 100) return fail('Confira a cor HEX e a intensidade da iluminação.');
 
   const { data: updated, error: updateError } = await admin.from('maps')
     .update({ lighting_color: color.toLowerCase(), lighting_intensity: intensity })
