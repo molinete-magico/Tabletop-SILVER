@@ -64,9 +64,9 @@ main = replaceOnce(main,
   "      <div class=\"canvas-tools\">",
   "      ${isMasterMap(activeMap.id) ? `<div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>` : ''}\n      <div class=\"canvas-tools\">",
   "master fog controls");
-const selectCallback = main.match(/\\s+onSelectToken: \\(token, point\\) => \\{/);
+const selectCallback = main.match(/\s+onSelectToken: \(token, point\) => \{/);
 if (!selectCallback || selectCallback.index === undefined) throw new Error("Patch target not found: fog save callback");
-main = main.slice(0, selectCallback.index) + "    onFogChange: (cells) => { void saveFogState(cells); },\\n" + main.slice(selectCallback.index);
+main = main.slice(0, selectCallback.index) + "    onFogChange: (cells) => { void saveFogState(cells); },\n" + main.slice(selectCallback.index);
 
 main = replaceOnce(main,
   "  connectRoom(snapshot.realtimeTopic);\n}\n\nfunction renderTabletop(): void {",
