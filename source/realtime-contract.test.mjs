@@ -143,20 +143,21 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(main.includes("realtime?.send('token.committed', { tokenId: updated.id, x: updated.x, y: updated.y, version: updated.version });"));
   assert.ok(main.includes("event.event === 'token.committed'"));
   assert.ok(canvas.includes("private hiddenFogCells = new Set<string>();"));
-  assert.ok(canvas.includes("this.drawGrid(ctx); this.drawFog(ctx); ctx.restore(); this.draw();"));
-  assert.ok(canvas.includes("this.element.setPointerCapture(event.pointerId);"));
+  assert.ok(canvas.includes("this.drawGrid(ctx); this.drawFog(ctx); ctx.restore();"));
+  assert.ok(canvas.includes("private fogInput: HTMLDivElement;"), "fog owns a dedicated DOM input surface");
+  assert.ok(canvas.includes("host.append(this.element, this.fogInput);"), "fog input is a sibling overlay, not the token canvas");
+  assert.ok(canvas.includes("this.fogInput.addEventListener('pointerdown', this.onFogPointerDown);"));
+  assert.ok(canvas.includes("this.fogInput.setPointerCapture(event.pointerId);"), "fog captures its own pointer stream");
+  assert.ok(canvas.includes("this.fogInput.style.pointerEvents = tool ? 'auto' : 'none';"), "the overlay receives input only while a fog tool is active");
+  assert.ok(canvas.includes("this.fogInput.addEventListener('pointermove', this.onFogPointerMove);"));
+  assert.ok(canvas.includes("this.fogInput.addEventListener('pointerup', this.onFogPointerUp);"));
+  assert.ok(canvas.includes("this.fogInput.remove();"), "the input surface is cleaned up with the map canvas");
   assert.ok(canvas.includes("this.drawStatic();\n    this.draw();"), "loading saved fog redraws the map layer");
   const drawNowStart = canvas.indexOf("private drawNow(): void");
   const backgroundComposite = canvas.indexOf("ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);", drawNowStart);
   const tokenLayer = canvas.indexOf("for(const token of this.tokens)", drawNowStart);
   assert.ok(drawNowStart >= 0 && backgroundComposite > drawNowStart && tokenLayer > backgroundComposite,
-    "the fogged map background is composited before the foreground token layer");
-  assert.ok(canvas.includes("if (this.fogPointerId === event.pointerId)"));
-  assert.ok(canvas.includes("this.pointers.clear();"), "activating fog clears pending map gestures");
-  assert.ok(canvas.includes("this.pinch = null;"), "activating fog cancels an active pinch gesture");
-  assert.ok(canvas.includes("if (this.fogTool) {") && canvas.includes("event.preventDefault();"), "fog pointer-down is isolated from normal M1 handling");
-  assert.ok(canvas.includes("this.paintFog(point);") && canvas.includes("if (this.fogTool) {"), "fog pointer-move is intercepted before normal map movement handlers");
-  assert.ok(canvas.includes("this.fogChanged = false;") && canvas.includes("this.pointers.delete(event.pointerId);"), "fog pointer-up has its own isolated commit path");
+    "fogged map is composited before the independent foreground token layer");
   assert.ok(main.includes("action === 'fog-hide' || action === 'fog-reveal'"));
   assert.ok(main.includes("fetch('/api/maps/' + encodeURIComponent(mapId) + '/fog'"));
 
