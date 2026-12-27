@@ -14,15 +14,9 @@ execFileSync('node', ['source/multi-select-patches.mjs'], { cwd: root, stdio: 'i
 execFileSync(resolve(root, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json'], { cwd: source, stdio: 'inherit' });
 execFileSync(process.execPath, ['--test', 'tests/realtime-contract.test.mjs', 'tests/security-contract.test.mjs'], { cwd: source, stdio: 'inherit' });
 execFileSync(process.execPath, ['--test', 'source/multiple-maps-contract.test.mjs'], { cwd: root, stdio: 'inherit' });
-// Put the function module in the public tree so Vercel ships it as a static asset.
-const edgePublic = resolve(source, 'public/edge-src/mesa-api');
-mkdirSync(edgePublic, { recursive: true });
-const edgeEntry = resolve(edgePublic, 'index.ts.txt');
-cpSync(resolve(source, 'supabase/functions/mesa-api/index.ts'), edgeEntry);
-const edgeEntryText = (await import('node:fs')).readFileSync(edgeEntry, 'utf8');
-if (!edgeEntryText.includes('Deno.serve(withSupabase')) throw new Error('Edge Function static source is incomplete.');
-console.log('Edge Function source copied to public static assets:', edgeEntryText.length);
 cpSync(resolve(source, 'public'), resolve(source, 'dist'), { recursive: true });
+// Publish the exact Edge Function source as a deployment-scoped module so mesa-api can import it.
+cpSync(resolve(source, 'supabase/functions/mesa-api'), resolve(source, 'dist/_edge/mesa-api'), { recursive: true });
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
 cpSync(resolve(source, 'dist'), resolve(root, 'dist'), { recursive: true });
