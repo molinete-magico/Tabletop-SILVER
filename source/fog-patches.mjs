@@ -20,9 +20,9 @@ if (!clearPreviewMatch) throw new Error("Patch target not found: fog canvas cont
 canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
 
   setFogCells(cells: string[]): void {
-    this.hiddenFogCells = new Set(cells.filter((cell) => /^\\d+,\\d+$/.test(cell)));
+    this.hiddenFogCells = new Set(cells.filter((cell) => /^-?\d+,-?\d+$/.test(cell)));
+    this.drawStatic();
     this.draw();
-  }
 
   setFogTool(tool: 'hide' | 'reveal' | null): void {
     this.fogTool = tool;
@@ -42,7 +42,7 @@ canvas = replaceOnce(canvas,
   "fog draw and painting");
 canvas = replaceOnce(canvas,
   "    this.pointers.set(event.pointerId, point);\n\n    if (this.pointers.size >= 2) {",
-  "    this.pointers.set(event.pointerId, point);\n\n    if (this.fogTool && (event.button === 0 || event.pointerType !== 'mouse')) {\n      this.fogPointerId = event.pointerId;\n      this.fogChanged = false;\n      this.paintFog(point);\n      return;\n    }\n\n    if (this.pointers.size >= 2) {",
+  "    if (this.fogTool && (event.button === 0 || event.pointerType !== 'mouse')) {\n      event.preventDefault();\n      this.element.setPointerCapture(event.pointerId);\n      this.fogPointerId = event.pointerId;
   "fog pointer start");
 canvas = replaceOnce(canvas,
   "    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.pinch && this.pointers.size >= 2) {",
