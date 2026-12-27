@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 const file=resolve('.mesa-source/src/canvas.ts');
 let s=readFileSync(file,'utf8');
@@ -142,3 +143,5 @@ section('  private onPointerUp =','  private onWheel(',`  private onPointerUp = 
 
 `);
 writeFileSync(file,s);
+
+execFileSync('node', ['source/lighting-patches.mjs'], { cwd: process.cwd(), stdio: 'inherit' });
