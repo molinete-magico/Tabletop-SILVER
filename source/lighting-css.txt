@@ -1,0 +1,15 @@
+.lighting-panel { position: absolute; z-index: 9; top: max(58px, calc(env(safe-area-inset-top) + 54px)); right: 72px; width: min(286px, calc(100vw - 24px)); padding: 12px; border: 1px solid #303030; border-radius: 10px; background: rgba(15,15,15,.97); box-shadow: 0 14px 40px rgba(0,0,0,.55); }
+.lighting-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 12px; }
+.lighting-heading .button { width: 28px; height: 28px; padding: 0; }
+.lighting-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lighting-presets button { min-height: 31px; border: 1px solid #303030; border-radius: 6px; background: #191919; color: #ccc; font-size: 11px; cursor: pointer; }
+.lighting-presets button:hover, .lighting-presets button.active { border-color: #777; background: #292929; color: #fff; }
+.lighting-custom, .lighting-intensity { display: grid; gap: 7px; margin-top: 14px; }
+.lighting-custom label, .lighting-intensity label { display: flex; align-items: center; justify-content: space-between; color: #aaa; font-size: 11px; }
+.lighting-color-row { display: flex; align-items: center; gap: 8px; }
+.lighting-color-row input[type="color"] { width: 38px; height: 32px; padding: 2px; border: 1px solid #333; border-radius: 6px; background: #171717; }
+.lighting-color-row input[type="text"] { width: 100%; height: 32px; padding: 0 9px; border: 1px solid #333; border-radius: 6px; background: #111; color: #eee; font: 12px ui-monospace, monospace; }
+.lighting-intensity input { width: 100%; accent-color: #bbb; }
+.lighting-intensity output { color: #eee; font-variant-numeric: tabular-nums; }
+.topbar-group .button.active { border-color: #777; background: #292929; }
+@media (max-width: 520px) { .lighting-panel { right: 8px; top: max(52px, calc(env(safe-area-inset-top) + 48px)); } }

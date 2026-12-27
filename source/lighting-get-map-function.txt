@@ -1,0 +1,9 @@
+export async function getMap(id: string, since?: number): Promise<MapSnapshot | MapDelta> {
+  const query = since === undefined ? '' : `?since=${encodeURIComponent(String(since))}`;
+  const result = await request<MapSnapshot | MapDelta>(`maps/${encodeURIComponent(id)}${query}`);
+  if (since === undefined && 'map' in result) {
+    const lighting = await requestLighting<{ lightingColor: string; lightingIntensity: number }>('maps/' + encodeURIComponent(id));
+    return { ...result, map: { ...result.map, ...lighting } };
+  }
+  return result;
+}

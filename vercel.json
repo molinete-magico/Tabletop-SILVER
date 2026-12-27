@@ -1,23 +1,38 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [
     {
       "source": "/_edge/mesa-api/(.*)",
       "headers": [
-        { "key": "Content-Type", "value": "application/typescript" },
-        { "key": "Cache-Control", "value": "public, max-age=60" }
+        {
+          "key": "Content-Type",
+          "value": "application/typescript"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60"
+        }
       ]
     }
   ],
   "rewrites": [
     {
+      "source": "/lighting-api/:path*",
+      "destination": "https://guohjxrqjcdrcafbehbe.supabase.co/functions/v1/mesa-lighting/:path*"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://guohjxrqjcdrcafbehbe.supabase.co/functions/v1/mesa-api/:path*"
     },
-    { "source": "/m/:token", "destination": "/index.html" }
+    {
+      "source": "/m/:token",
+      "destination": "/index.html"
+    }
   ]
 }
