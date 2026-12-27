@@ -62,7 +62,7 @@ main = replaceOnce(main,
   "master fog controls");
 main = replaceOnce(main,
   "  connectRoom(snapshot.realtimeTopic);\n}\n\nfunction renderTabletop(): void {",
-  "  connectRoom(snapshot.realtimeTopic);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
+  "  connectRoom(snapshot.realtimeTopic);\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
   "load fog after opening map");
 main = replaceOnce(main,
   "function handleRealtimeEvent(event: RealtimeEvent): void {\n",
