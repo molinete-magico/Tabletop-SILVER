@@ -29,6 +29,9 @@ canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
     this.fogTool = tool;
     this.fogPointerId = null;
     this.fogChanged = false;
+    // Fog owns canvas input until explicitly deactivated.
+    this.pointers.clear();
+    this.pinch = null;
     this.element.style.cursor = tool ? 'crosshair' : '';
   }
 `);
@@ -43,15 +46,15 @@ canvas = replaceOnce(canvas,
   "fog draw and painting");
 canvas = replaceOnce(canvas,
   "    this.pointers.set(event.pointerId, point);\n\n    if (this.pointers.size >= 2) {",
-  "    if (this.fogTool && (event.button === 0 || event.pointerType !== 'mouse')) {\n      event.preventDefault();\n      this.element.setPointerCapture(event.pointerId);\n      this.fogPointerId = event.pointerId;",
+  "    if (this.fogTool) {\n      event.preventDefault();\n      if (event.button === 0 || event.pointerType !== 'mouse') {\n        this.element.setPointerCapture(event.pointerId);\n        this.fogPointerId = event.pointerId;\n      }\n      return;\n    }\n\n    this.pointers.set(event.pointerId, point);\n\n    if (this.pointers.size >= 2) {",
   "fog pointer start");
 canvas = replaceOnce(canvas,
   "    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.pinch && this.pointers.size >= 2) {",
-  "    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.fogPointerId === event.pointerId) { this.paintFog(point); return; }\n\n    if (this.pinch && this.pointers.size >= 2) {",
+  "    if (this.fogTool) {\n      if (this.fogPointerId === event.pointerId) this.paintFog(point);\n      return;\n    }\n\n    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.pinch && this.pointers.size >= 2) {",
   "fog pointer move");
 canvas = replaceOnce(canvas,
   "    this.pointers.delete(event.pointerId);\n    if (this.pinch) {",
-  "    this.pointers.delete(event.pointerId);\n    if (this.fogPointerId === event.pointerId) {\n      this.fogPointerId = null;\n      if (this.fogChanged) window.dispatchEvent(new CustomEvent('mesa-fog-change', { detail: [...this.hiddenFogCells] }));\n      this.fogChanged = false;\n      return;\n    }\n    if (this.pinch) {",
+  "    if (this.fogTool) {\n      if (this.fogPointerId === event.pointerId) {\n        this.fogPointerId = null;\n        if (this.fogChanged) window.dispatchEvent(new CustomEvent('mesa-fog-change', { detail: [...this.hiddenFogCells] }));\n        this.fogChanged = false;\n      }\n      this.pointers.delete(event.pointerId);\n      return;\n    }\n\n    this.pointers.delete(event.pointerId);\n    if (this.pinch) {",
   "fog pointer commit");
 
 writeFileSync(resolve(root, "src/canvas.ts"), canvas);
