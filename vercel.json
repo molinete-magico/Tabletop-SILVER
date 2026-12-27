@@ -14,6 +14,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/edge-src/mesa-api/index.ts", "destination": "/edge-src/mesa-api/index.ts.txt" },
     {
       "source": "/api/:path*",
       "destination": "https://guohjxrqjcdrcafbehbe.supabase.co/functions/v1/mesa-api/:path*"
