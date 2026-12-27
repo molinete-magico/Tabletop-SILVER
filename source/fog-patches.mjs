@@ -57,16 +57,12 @@ writeFileSync(resolve(root, "src/canvas.ts"), canvas);
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
 main = replaceOnce(main,
-  "function renderTabletop(): void {",
-  "function renderTabletop(): void {\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);",
-  "claim existing map before rendering controls");
-main = replaceOnce(main,
   "      <div class=\"canvas-tools\">",
-  "      ${isMasterMap(activeMap.id) ? `<div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>` : ''}\n      <div class=\"canvas-tools\">",
+  "      <div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>\\n      <div class=\"canvas-tools\">",
   "master fog controls");
 main = replaceOnce(main,
   "  connectRoom(snapshot.realtimeTopic);\n}\n\nfunction renderTabletop(): void {",
-  "  connectRoom(snapshot.realtimeTopic);\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
+  "  connectRoom(snapshot.realtimeTopic);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
   "load fog after opening map");
 main = replaceOnce(main,
   "function handleRealtimeEvent(event: RealtimeEvent): void {\n",
@@ -77,6 +73,9 @@ main = replaceOnce(main,
   "  const action = target.dataset.action;\n  if (action === 'fog-hide' || action === 'fog-reveal') {\n    const next = action === 'fog-hide' ? 'hide' : 'reveal';\n    activeFogTool = activeFogTool === next ? null : next;\n    mapCanvas?.setFogTool(activeFogTool);\n    document.querySelector('[data-action=fog-hide]')?.classList.toggle('button-primary', activeFogTool === 'hide');\n    document.querySelector('[data-action=fog-reveal]')?.classList.toggle('button-primary', activeFogTool === 'reveal');\n    return;\n  }\n",
   "fog tool actions");
 main += `
+
+// Remove obsolete local-only master marker.
+try { localStorage.removeItem("pato.master-map-ids.v1"); } catch { /* Storage may be unavailable. */ }
 
 // Fog is stored once per map and broadcast to everyone currently viewing it.
 let activeFogTool: 'hide' | 'reveal' | null = null;
@@ -106,7 +105,7 @@ async function loadFogState(): Promise<void> {
 }
 
 async function saveFogState(cells: string[]): Promise<void> {
-  if (!activeMap || !isMasterMap(activeMap.id)) return;
+  if (!activeMap) return;
   const mapId = activeMap.id;
   try {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
