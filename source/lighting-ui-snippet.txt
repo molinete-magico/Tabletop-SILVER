@@ -17,8 +17,8 @@ function setMapLighting(color: string, intensity: number): void {
   if (slider) slider.value = String(safeIntensity);
   if (output) output.textContent = safeIntensity + '%';
   const mapId = activeMap.id;
-  const savedColor = activeMap.lightingColor;
-  const savedIntensity = activeMap.lightingIntensity;
+  const savedColor = activeMap.lightingColor ?? '#ffffff';
+  const savedIntensity = activeMap.lightingIntensity ?? 0;
   const previousTimer = lightingSaveTimers.get(mapId);
   if (previousTimer !== undefined) window.clearTimeout(previousTimer);
   const timer = window.setTimeout(async () => {
@@ -35,7 +35,7 @@ function setMapLighting(color: string, intensity: number): void {
 function toggleLightingPanel(): void {
   if (document.querySelector('#lighting-panel')) { closeLightingPanel(); return; }
   if (!activeMap) return;
-  const color = /^#[0-9a-f]{6}$/i.test(activeMap.lightingColor ?? '') ? activeMap.lightingColor : '#ffffff';
+  const color = /^#[0-9a-f]{6}$/i.test(activeMap.lightingColor ?? '') ? activeMap.lightingColor ?? '#ffffff' : '#ffffff';
   const intensity = Math.max(0, Math.min(100, Number(activeMap.lightingIntensity ?? 0)));
   const panel = document.createElement('section');
   panel.id = 'lighting-panel';
