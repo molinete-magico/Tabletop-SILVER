@@ -99,8 +99,18 @@ section('      const token = this.tokens.find((item) => item.id === this.drag?.t
         maxX=Math.min(maxX,this.map.width-size-start.x);maxY=Math.min(maxY,this.map.height-size-start.y);
       }
       dx=clamp(dx,minX,maxX);dy=clamp(dy,minY,maxY);
-      for(const [id,start] of this.groupStarts)this.previews.set(id,{x:start.x+dx,y:start.y+dy});
-      this.draw();
+      const gridSize=this.map.gridSize;
+      const anchor=this.drag.startPosition;
+      dx=Math.round((anchor.x+dx)/gridSize)*gridSize-anchor.x;
+      dy=Math.round((anchor.y+dy)/gridSize)*gridSize-anchor.y;
+      dx=clamp(dx,minX,maxX);dy=clamp(dy,minY,maxY);
+      for(const [id,start] of this.groupStarts){
+        const token=this.tokens.find(t=>t.id===id);if(!token)continue;
+        const previous=this.previews.get(id)??start;
+        const next={x:start.x+dx,y:start.y+dy};
+        this.previews.set(id,next);
+        if(previous.x!==next.x||previous.y!==next.y)this.drawTokenDirty(token,previous,next);
+      }
 `);
 section('  private onPointerUp =','  private onWheel(',`  private onPointerUp = (event: PointerEvent): void => {
     const point=this.localPoint(event);this.pointers.delete(event.pointerId);
