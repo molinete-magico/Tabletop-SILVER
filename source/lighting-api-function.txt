@@ -1,0 +1,7 @@
+export async function updateMapLighting(id: string, lightingColor: string, lightingIntensity: number): Promise<void> {
+  await requestLighting<{ ok: boolean }>('maps/' + encodeURIComponent(id), {
+    method: 'PATCH',
+    body: JSON.stringify({ lightingColor, lightingIntensity }),
+  });
+}
+
