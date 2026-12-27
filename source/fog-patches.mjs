@@ -58,7 +58,7 @@ writeFileSync(resolve(root, "src/canvas.ts"), canvas);
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
 main = replaceOnce(main,
   "function renderTabletop(): void {",
-  "function renderTabletop(): void {\\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);",
+  "function renderTabletop(): void {\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);",
   "claim existing map before rendering controls");
 main = replaceOnce(main,
   "      <div class=\"canvas-tools\">",
