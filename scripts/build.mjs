@@ -17,8 +17,11 @@ execFileSync(process.execPath, ['--test', 'source/multiple-maps-contract.test.mj
 // Put the function module in the public tree so Vercel ships it as a static asset.
 const edgePublic = resolve(source, 'public/edge-src/mesa-api');
 mkdirSync(edgePublic, { recursive: true });
-cpSync(resolve(source, 'supabase/functions/mesa-api'), edgePublic, { recursive: true });
-console.log('Edge Function source copied to public static assets.');
+const edgeEntry = resolve(edgePublic, 'index.ts.txt');
+cpSync(resolve(source, 'supabase/functions/mesa-api/index.ts'), edgeEntry);
+const edgeEntryText = (await import('node:fs')).readFileSync(edgeEntry, 'utf8');
+if (!edgeEntryText.includes('Deno.serve(withSupabase')) throw new Error('Edge Function static source is incomplete.');
+console.log('Edge Function source copied to public static assets:', edgeEntryText.length);
 cpSync(resolve(source, 'public'), resolve(source, 'dist'), { recursive: true });
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
