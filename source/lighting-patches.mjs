@@ -40,23 +40,19 @@ edit('src/canvas.ts', s => {
   s = replaceOnce(s,
     '    const changedImage = this.map.imageUrl !== map.imageUrl;',
     '    const changedImage = this.map.imagePath !== map.imagePath;', 'avoid reload on signed URL refresh');
-  return replaceOnce(s,
+  s = replaceOnce(s,
+    '  setToken(token: TokenRecord): void {',
+    '  setLighting(color: string, intensity: number): void {\n    if (!/^#[0-9a-f]{6}$/i.test(color)) return;\n    this.map = { ...this.map, lightingColor: color.toLowerCase(), lightingIntensity: Math.max(0, Math.min(100, Math.round(intensity))) };\n    this.draw();\n  }\n\n  setToken(token: TokenRecord): void {', 'lighting-only canvas update');
+  s = replaceOnce(s,
+    '  private draw(): void {\n    if (this.drawFrame !== null) cancelAnimationFrame(this.drawFrame);',
+    '  private draw(): void {\n    if (this.drawFrame !== null) return;', 'coalesce visible canvas frames');
+  s = replaceOnce(s,
     '      this.drawGrid(ctx); ctx.restore();',
-    [
-      '      const intensity = Math.max(0, Math.min(100, Number(this.map.lightingIntensity ?? 0)));',
-      "      const color = /^#[0-9a-f]{6}$/i.test(this.map.lightingColor ?? '') ? this.map.lightingColor : '#ffffff';",
-      '      if (intensity > 0) {',
-      '        ctx.save();',
-      "        ctx.globalCompositeOperation = 'multiply';",
-      '        ctx.globalAlpha = intensity / 100 * 0.72;',
-      '        ctx.fillStyle = color;',
-      '        ctx.fillRect(0, 0, this.map.width, this.map.height);',
-      '        ctx.restore();',
-      '      }',
-      '      this.drawGrid(ctx); ctx.restore();'
-    ].join('\n'), 'map-only ambient overlay');
+    '      ctx.restore();', 'keep grid out of the cached map bitmap');
+  return replaceOnce(s,
+    '    if (this.staticElement.width > 0 && this.staticElement.height > 0) ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);\n    ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);',
+    "    if (this.staticElement.width > 0 && this.staticElement.height > 0) ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);\n    const intensity = Math.max(0, Math.min(100, Number(this.map.lightingIntensity ?? 0)));\n    const color = /^#[0-9a-f]{6}$/i.test(this.map.lightingColor ?? '') ? this.map.lightingColor : '#ffffff';\n    if (intensity > 0) {\n      ctx.save();\n      ctx.translate(this.camera.x, this.camera.y);\n      ctx.scale(this.camera.scale, this.camera.scale);\n      ctx.globalCompositeOperation = 'multiply';\n      ctx.globalAlpha = intensity / 100 * 0.72;\n      ctx.fillStyle = color;\n      ctx.fillRect(0, 0, this.map.width, this.map.height);\n      ctx.restore();\n    }\n    ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);\n    this.drawGrid(ctx);", 'composite lighting before grid and tokens');
 });
-
 edit('src/main.ts', s => {
   s = replaceOnce(s,
     '  updateMapGrid, updateTokenSize, uploadMapImage, uploadTokenImage, setShareAccessToken,',
