@@ -8,3 +8,15 @@ root.addEventListener('input', (event) => {
   if (target.matches('[data-lighting-intensity]')) setMapLighting(activeMap?.lightingColor ?? '#ffffff', Number(target.value));
 });
 
+root.addEventListener('change', (event) => {
+  const target = event.target as HTMLInputElement;
+  if (!target.matches('[data-lighting-color], [data-lighting-hex], [data-lighting-intensity]')) return;
+  const map = activeMap;
+  if (!map) return;
+  const pending = lightingSaveTimers.get(map.id);
+  if (pending !== undefined) window.clearTimeout(pending);
+  lightingSaveTimers.delete(map.id);
+  void updateMapLighting(map.id, map.lightingColor ?? '#ffffff', Number(map.lightingIntensity ?? 0))
+    .catch((error) => toast(apiErrorMessage(error)));
+});
+
