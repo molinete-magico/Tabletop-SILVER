@@ -152,6 +152,11 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(drawNowStart >= 0 && backgroundComposite > drawNowStart && tokenLayer > backgroundComposite,
     "the fogged map background is composited before the foreground token layer");
   assert.ok(canvas.includes("if (this.fogPointerId === event.pointerId)"));
+  assert.ok(canvas.includes("this.pointers.clear();"), "activating fog clears pending map gestures");
+  assert.ok(canvas.includes("this.pinch = null;"), "activating fog cancels an active pinch gesture");
+  assert.ok(canvas.includes("if (this.fogTool) {") && canvas.includes("event.preventDefault();"), "fog pointer-down is isolated from normal M1 handling");
+  assert.ok(canvas.includes("this.paintFog(point);") && canvas.includes("if (this.fogTool) {"), "fog pointer-move is intercepted before normal map movement handlers");
+  assert.ok(canvas.includes("this.fogChanged = false;") && canvas.includes("this.pointers.delete(event.pointerId);"), "fog pointer-up has its own isolated commit path");
   assert.ok(main.includes("action === 'fog-hide' || action === 'fog-reveal'"));
   assert.ok(main.includes("fetch('/api/maps/' + encodeURIComponent(mapId) + '/fog'"));
 
