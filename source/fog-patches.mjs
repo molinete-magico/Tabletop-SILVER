@@ -22,7 +22,7 @@ canvas = replaceOnce(
 canvas = replaceOnce(
   canvas,
   "    this.ctx = context;\n    host.append(this.element);",
-  "    this.ctx = context;\n    this.fogInput = document.createElement('div');\n    this.fogInput.className = 'fog-input-layer';\n    this.fogInput.setAttribute('aria-label', 'Pintura da névoa de guerra');\n    this.fogInput.style.pointerEvents = 'none';\n    host.append(this.element, this.fogInput);",
+  "    this.ctx = context;\n    this.fogInput = document.createElement('div');\n    this.fogInput.className = 'fog-input-layer';\n    this.fogInput.setAttribute('aria-label', 'Pintura da névoa de guerra');\n    this.fogInput.style.pointerEvents = 'none';\n    host.append(this.element);\n    host.append(this.fogInput);",
   "create transparent fog input surface",
 );
 
