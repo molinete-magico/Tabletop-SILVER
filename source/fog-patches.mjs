@@ -67,7 +67,7 @@ main = replaceOnce(main,
   "receive fog broadcast");
 main = replaceOnce(main,
   "  const action = target.dataset.action;\n",
-  "  const action = target.dataset.action;\n  if (action === 'fog-hide' || action === 'fog-reveal') {\n    const next = action === 'fog-hide' ? 'hide' : 'reveal';\n    activeFogTool = activeFogTool === next ? null : next;\n    mapCanvas?.setFogTool(activeFogTool);\n    document.querySelector('[data-action=\\"fog-hide\\"]')?.classList.toggle('button-primary', activeFogTool === 'hide');\n    document.querySelector('[data-action=\\"fog-reveal\\"]')?.classList.toggle('button-primary', activeFogTool === 'reveal');\n    return;\n  }\n",
+  "  const action = target.dataset.action;\n  if (action === 'fog-hide' || action === 'fog-reveal') {\n    const next = action === 'fog-hide' ? 'hide' : 'reveal';\n    activeFogTool = activeFogTool === next ? null : next;\n    mapCanvas?.setFogTool(activeFogTool);\n    document.querySelector('[data-action=fog-reveal]')?.classList.toggle('button-primary', activeFogTool === 'reveal');\n    return;\n  }\n",
   "fog tool actions");
 main += `
 
