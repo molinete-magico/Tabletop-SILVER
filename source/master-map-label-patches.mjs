@@ -56,13 +56,14 @@ function rememberMasterMap(mapId: string): void {
 
   function decorateCards(): void {
     const ids = new Set(readIds());
-    document.querySelectorAll<HTMLElement>('[data-action="open-map"][data-id]').forEach((opener) => {
-      const id = opener.dataset.id ?? "";
+    document.querySelectorAll<HTMLElement>('[data-action="open-map"]').forEach((opener) => {
+      const owner = opener.closest<HTMLElement>("[data-map-id], [data-id]") ?? opener;
+      const id = opener.dataset.id ?? owner.dataset.mapId ?? owner.dataset.id ?? "";
       if (!id || !ids.has(id)) return;
-      const card = opener.closest<HTMLElement>(".map-card") ?? opener.parentElement?.closest<HTMLElement>(".map-card");
-      const title = card?.querySelector<HTMLElement>(".map-card-name")
-        ?? card?.querySelector<HTMLElement>("h1, h2, h3, [class*=title], [class*=name]");
-      if (!title) return;
+      const card = opener.closest<HTMLElement>(".map-card, [data-map-card]") ?? owner.parentElement ?? owner;
+      const title = card.querySelector<HTMLElement>(".map-card-name, .map-card-title")
+        ?? card.querySelector<HTMLElement>("h1, h2, h3, [class*=title], [class*=name]")
+        ?? opener;
       title.style.color = "#e7bd55";
       title.style.fontWeight = "600";
       title.dataset.patoMasterTitle = "true";
