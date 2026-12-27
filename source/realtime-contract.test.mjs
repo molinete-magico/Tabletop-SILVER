@@ -145,7 +145,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("private hiddenFogCells = new Set<string>();"));
   assert.ok(canvas.includes("this.drawGrid(ctx); this.drawFog(ctx); ctx.restore();"));
   assert.ok(canvas.includes("private fogInput: HTMLDivElement;"), "fog owns a dedicated DOM input surface");
-  assert.ok(canvas.includes("host.append(this.element, this.fogInput);"), "fog input is a sibling overlay, not the token canvas");
+  assert.ok(canvas.includes("host.append(this.element);") && canvas.includes("host.append(this.fogInput);"), "fog input is a sibling overlay, not the token canvas");
   assert.ok(canvas.includes("this.fogInput.addEventListener('pointerdown', this.onFogPointerDown);"));
   assert.ok(canvas.includes("this.fogInput.setPointerCapture(event.pointerId);"), "fog captures its own pointer stream");
   assert.ok(canvas.includes("this.fogInput.style.pointerEvents = tool ? 'auto' : 'none';"), "the overlay receives input only while a fog tool is active");
