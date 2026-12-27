@@ -57,6 +57,10 @@ writeFileSync(resolve(root, "src/canvas.ts"), canvas);
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
 main = replaceOnce(main,
+  "function renderTabletop(): void {",
+  "function renderTabletop(): void {\\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);",
+  "claim existing map before rendering controls");
+main = replaceOnce(main,
   "      <div class=\"canvas-tools\">",
   "      ${isMasterMap(activeMap.id) ? `<div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>` : ''}\n      <div class=\"canvas-tools\">",
   "master fog controls");
@@ -70,7 +74,8 @@ main = replaceOnce(main,
   "receive fog broadcast");
 main = replaceOnce(main,
   "  const action = target.dataset.action;\n",
-  "  const action = target.dataset.action;\n  if (action === 'fog-hide' || action === 'fog-reveal') {\n    const next = action === 'fog-hide' ? 'hide' : 'reveal';\n    activeFogTool = activeFogTool === next ? null : next;\n    mapCanvas?.setFogTool(activeFogTool);\n    document.querySelector('[data-action=fog-reveal]')?.classList.toggle('button-primary', activeFogTool === 'reveal');\n    return;\n  }\n",
+  "  const action = target.dataset.action;\n  if (action === 'fog-hide' || action === 'fog-reveal') {\n    const next = action === 'fog-hide' ? 'hide' : 'reveal';\n    activeFogTool = activeFogTool === next ? null : next;\n    mapCanvas?.setFogTool(activeFogTool);\n    document.querySelector('[data-action=fog-hide]')?.classList.toggle('button-primary', activeFogTool === 'hide');
+    document.querySelector('[data-action=fog-reveal]')?.classList.toggle('button-primary', activeFogTool === 'reveal');\n    return;\n  }\n",
   "fog tool actions");
 main += `
 
