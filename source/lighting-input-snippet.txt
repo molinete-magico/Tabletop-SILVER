@@ -5,7 +5,11 @@ root.addEventListener('input', (event) => {
     if (/^#[0-9a-f]{6}$/i.test(target.value)) setMapLighting(target.value, Number(document.querySelector<HTMLInputElement>('[data-lighting-intensity]')?.value ?? 0));
     return;
   }
-  if (target.matches('[data-lighting-intensity]')) setMapLighting(activeMap?.lightingColor ?? '#ffffff', Number(target.value));
+  if (target.matches('[data-lighting-intensity]')) {
+    const mapId = activeMap?.id;
+    const color = mapId && lightingDraft?.mapId === mapId ? lightingDraft.color : activeMap?.lightingColor ?? '#ffffff';
+    setMapLighting(color, Number(target.value));
+  }
 });
 
 root.addEventListener('change', (event) => {
@@ -13,10 +17,11 @@ root.addEventListener('change', (event) => {
   if (!target.matches('[data-lighting-color], [data-lighting-hex], [data-lighting-intensity]')) return;
   const map = activeMap;
   if (!map) return;
+  const draft = lightingDraft?.mapId === map.id ? lightingDraft : { mapId: map.id, color: map.lightingColor ?? '#ffffff', intensity: Number(map.lightingIntensity ?? 0) };
   const pending = lightingSaveTimers.get(map.id);
   if (pending !== undefined) window.clearTimeout(pending);
   lightingSaveTimers.delete(map.id);
-  void updateMapLighting(map.id, map.lightingColor ?? '#ffffff', Number(map.lightingIntensity ?? 0))
+  void updateMapLighting(map.id, draft.color, draft.intensity)
     .catch((error) => toast(apiErrorMessage(error)));
 });
 
