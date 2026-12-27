@@ -42,7 +42,7 @@ canvas = replaceOnce(canvas,
   "fog draw and painting");
 canvas = replaceOnce(canvas,
   "    this.pointers.set(event.pointerId, point);\n\n    if (this.pointers.size >= 2) {",
-  "    if (this.fogTool && (event.button === 0 || event.pointerType !== 'mouse')) {\n      event.preventDefault();\n      this.element.setPointerCapture(event.pointerId);\n      this.fogPointerId = event.pointerId;
+  "    if (this.fogTool && (event.button === 0 || event.pointerType !== 'mouse')) {\n      event.preventDefault();\n      this.element.setPointerCapture(event.pointerId);\n      this.fogPointerId = event.pointerId;",
   "fog pointer start");
 canvas = replaceOnce(canvas,
   "    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.pinch && this.pointers.size >= 2) {",
