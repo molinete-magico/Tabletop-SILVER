@@ -15,14 +15,30 @@ test('iluminação é armazenada individualmente por mapa', () => {
   assert.match(realtimeMigration, /lighting_color, lighting_intensity/);
 });
 
-test('renderização tinge somente a imagem base, antes da grade e dos tokens', () => {
+test('prévia de iluminação recompõe apenas o canvas visível e preserva a ordem das camadas', () => {
   const canvas = read('.mesa-source/src/canvas.ts');
-  const overlay = canvas.indexOf("ctx.globalCompositeOperation = 'multiply'");
-  const grid = canvas.indexOf('this.drawGrid(ctx);', overlay);
-  assert.ok(overlay >= 0, 'overlay de iluminação ausente');
-  assert.ok(grid > overlay, 'grade deve ser desenhada depois da camada de cor');
-  assert.match(canvas, /this\.map\.lightingIntensity/);
+  const drawNow = canvas.slice(canvas.indexOf('private drawNow(): void'), canvas.indexOf('private drawTokenDirty('));
+  const image = drawNow.indexOf('drawImage(this.staticElement');
+  const overlay = drawNow.indexOf("ctx.globalCompositeOperation = 'multiply'");
+  const grid = drawNow.indexOf('this.drawGrid(ctx)');
+  const tokens = drawNow.indexOf('this.drawToken(ctx,token)');
+  assert.ok(image >= 0 && overlay > image, 'a cor deve ser composta depois da imagem base');
+  assert.ok(grid > overlay && tokens > grid, 'grade e tokens devem permanecer acima da iluminação');
+  assert.match(canvas, /setLighting\(color: string, intensity: number\)/);
+  const lightingMethod = canvas.slice(canvas.indexOf('setLighting(color: string'), canvas.indexOf('setToken(token: TokenRecord)', canvas.indexOf('setLighting(color: string')));
+  assert.doesNotMatch(lightingMethod, /drawStatic/);
+  assert.match(canvas, /if \(this\.drawFrame !== null\) return/);
   assert.match(canvas, /this\.map\.imagePath !== map\.imagePath/);
+});
+
+test('prévia local é independente da gravação e salva ao soltar o controle', () => {
+  const ui = read('source/lighting-ui-snippet.txt');
+  const inputs = read('source/lighting-input-snippet.txt');
+  assert.match(ui, /mapCanvas\?\.setLighting/);
+  assert.doesNotMatch(ui, /mapCanvas\?\.setMap/);
+  assert.match(ui, /}, 650\);/);
+  assert.match(inputs, /root\.addEventListener\('change'/);
+  assert.match(inputs, /updateMapLighting\(map\.id/);
 });
 
 test('API valida HEX e intensidade e devolve a iluminação do mapa', () => {

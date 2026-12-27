@@ -7,15 +7,15 @@ function setMapLighting(color: string, intensity: number): void {
   if (!activeMap || !/^#[0-9a-f]{6}$/i.test(color)) return;
   const safeIntensity = Math.max(0, Math.min(100, Math.round(intensity)));
   activeMap = { ...activeMap, lightingColor: color.toLowerCase(), lightingIntensity: safeIntensity };
-  mapCanvas?.setMap(activeMap);
+  mapCanvas?.setLighting(activeMap.lightingColor, safeIntensity);
   const hex = document.querySelector<HTMLInputElement>('[data-lighting-hex]');
   const picker = document.querySelector<HTMLInputElement>('[data-lighting-color]');
   const slider = document.querySelector<HTMLInputElement>('[data-lighting-intensity]');
   const output = document.querySelector<HTMLElement>('[data-lighting-output]');
-  if (hex) hex.value = color.toLowerCase();
-  if (picker) picker.value = color.toLowerCase();
-  if (slider) slider.value = String(safeIntensity);
-  if (output) output.textContent = safeIntensity + '%';
+  if (hex && hex.value !== color.toLowerCase()) hex.value = color.toLowerCase();
+  if (picker && picker.value !== color.toLowerCase()) picker.value = color.toLowerCase();
+  if (slider && slider.value !== String(safeIntensity)) slider.value = String(safeIntensity);
+  if (output && output.textContent !== safeIntensity + '%') output.textContent = safeIntensity + '%';
   const mapId = activeMap.id;
   const savedColor = activeMap.lightingColor ?? '#ffffff';
   const savedIntensity = activeMap.lightingIntensity ?? 0;
@@ -28,7 +28,7 @@ function setMapLighting(color: string, intensity: number): void {
     } catch (error) {
       toast(apiErrorMessage(error));
     }
-  }, 180);
+  }, 650);
   lightingSaveTimers.set(mapId, timer);
 }
 
