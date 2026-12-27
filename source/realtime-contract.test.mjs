@@ -142,4 +142,11 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(commit >= 0 && preview > commit && persist > preview, "broadcast target before waiting for persistence");
   assert.ok(main.includes("realtime?.send('token.committed', { tokenId: updated.id, x: updated.x, y: updated.y, version: updated.version });"));
   assert.ok(main.includes("event.event === 'token.committed'"));
+  assert.ok(canvas.includes("private hiddenFogCells = new Set<string>();"));
+  assert.ok(canvas.includes("this.drawGrid(ctx); this.drawFog(ctx); ctx.restore(); this.draw();"));
+  assert.ok(canvas.includes("this.element.setPointerCapture(event.pointerId);"));
+  assert.ok(canvas.includes("if (this.fogPointerId === event.pointerId)"));
+  assert.ok(main.includes("action === 'fog-hide' || action === 'fog-reveal'"));
+  assert.ok(main.includes("fetch('/api/maps/' + encodeURIComponent(mapId) + '/fog'"));
+
 });
