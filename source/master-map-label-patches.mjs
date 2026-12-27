@@ -5,19 +5,22 @@ const file = resolve(".mesa-source/src/main.ts");
 let source = readFileSync(file, "utf8");
 source += `
 
-// Keep master identity local to the browser that creates each map.
+const masterMapStorageKey = "pato.master-map-ids.v1";
+function isMasterMap(mapId: string): boolean {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(masterMapStorageKey) ?? "[]");
+    return Array.isArray(value) && value.includes(mapId);
+  } catch { return false; }
+}
+
+// Remember maps created in this browser and mark them in the library.
 (() => {
-  const storageKey = "pato.master-map-ids.v1";
   const readIds = (): string[] => {
     try {
-      const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      const value: unknown = JSON.parse(localStorage.getItem(masterMapStorageKey) ?? "[]");
       return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
     } catch { return []; }
   };
-
-  function isMasterMap(mapId: string): boolean {
-    return readIds().includes(mapId);
-  }
 
   const originalFetch = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -34,7 +37,7 @@ source += `
             if (typeof map?.id !== "string" || !map.id) return;
             const ids = new Set(readIds());
             ids.add(map.id);
-            localStorage.setItem(storageKey, JSON.stringify([...ids]));
+            localStorage.setItem(masterMapStorageKey, JSON.stringify([...ids]));
             requestAnimationFrame(decorateCards);
           }).catch(() => undefined);
         }
