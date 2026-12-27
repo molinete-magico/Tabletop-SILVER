@@ -62,11 +62,11 @@ main = replaceOnce(main,
   "claim existing map before rendering controls");
 main = replaceOnce(main,
   "      <div class=\"canvas-tools\">",
-  "      ${isMasterMap(activeMap.id) ? `<div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>` : ''}\n      <div class=\"canvas-tools\">",
+  "      <div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>\n      <div class=\"canvas-tools\">",
   "master fog controls");
 main = replaceOnce(main,
   "  connectRoom(snapshot.realtimeTopic);\n}\n\nfunction renderTabletop(): void {",
-  "  connectRoom(snapshot.realtimeTopic);\n  if (!shareToken && activeMap) rememberMasterMap(activeMap.id);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
+  "  connectRoom(snapshot.realtimeTopic);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
   "load fog after opening map");
 main = replaceOnce(main,
   "function handleRealtimeEvent(event: RealtimeEvent): void {\n",
@@ -106,7 +106,7 @@ async function loadFogState(): Promise<void> {
 }
 
 async function saveFogState(cells: string[]): Promise<void> {
-  if (!activeMap || !isMasterMap(activeMap.id)) return;
+  if (!activeMap) return;
   const mapId = activeMap.id;
   try {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
