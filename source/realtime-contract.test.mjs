@@ -142,23 +142,11 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(commit >= 0 && preview > commit && persist > preview, "broadcast target before waiting for persistence");
   assert.ok(main.includes("realtime?.send('token.committed', { tokenId: updated.id, x: updated.x, y: updated.y, version: updated.version });"));
   assert.ok(main.includes("event.event === 'token.committed'"));
-  assert.ok(canvas.includes("private hiddenFogCells = new Set<string>();"));
-  assert.ok(canvas.includes("this.drawGrid(ctx); this.drawFog(ctx); ctx.restore();"));
-  assert.ok(canvas.includes("private fogInput: HTMLDivElement;"), "fog owns a dedicated DOM input surface");
-  assert.ok(canvas.includes("host.append(this.element);") && canvas.includes("host.append(this.fogInput);"), "fog input is a sibling overlay, not the token canvas");
-  assert.ok(canvas.includes("this.fogInput.addEventListener('pointerdown', this.onFogPointerDown);"));
-  assert.ok(canvas.includes("this.fogInput.setPointerCapture(event.pointerId);"), "fog captures its own pointer stream");
-  assert.ok(canvas.includes("this.fogInput.style.pointerEvents = tool ? 'auto' : 'none';"), "the overlay receives input only while a fog tool is active");
-  assert.ok(canvas.includes("this.fogInput.addEventListener('pointermove', this.onFogPointerMove);"));
-  assert.ok(canvas.includes("this.fogInput.addEventListener('pointerup', this.onFogPointerUp);"));
-  assert.ok(canvas.includes("this.fogInput.remove();"), "the input surface is cleaned up with the map canvas");
-  assert.ok(canvas.includes("this.drawStatic();\n    this.draw();"), "loading saved fog redraws the map layer");
-  const drawNowStart = canvas.indexOf("private drawNow(): void");
-  const backgroundComposite = canvas.indexOf("ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);", drawNowStart);
-  const tokenLayer = canvas.indexOf("for(const token of this.tokens)", drawNowStart);
-  assert.ok(drawNowStart >= 0 && backgroundComposite > drawNowStart && tokenLayer > backgroundComposite,
-    "fogged map is composited before the independent foreground token layer");
-  assert.ok(main.includes("action === 'fog-hide' || action === 'fog-reveal'"));
-  assert.ok(main.includes("fetch('/api/maps/' + encodeURIComponent(mapId) + '/fog'"));
+  assert.ok(!canvas.includes("hiddenFogCells"));
+  assert.ok(!canvas.includes("fogInput"));
+  assert.ok(!main.includes("fog-hide"));
+  assert.ok(!main.includes("fog-reveal"));
+  assert.ok(!main.includes("/fog"));
+  assert.ok(!main.includes("mesa-fog-change"));
 
 });
