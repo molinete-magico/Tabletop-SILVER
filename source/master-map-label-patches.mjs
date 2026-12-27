@@ -13,6 +13,16 @@ function isMasterMap(mapId: string): boolean {
   } catch { return false; }
 }
 
+function rememberMasterMap(mapId: string): void {
+  if (!mapId) return;
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(masterMapStorageKey) ?? "[]");
+    const ids = new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
+    ids.add(mapId);
+    localStorage.setItem(masterMapStorageKey, JSON.stringify([...ids]));
+  } catch { /* Local master marker is only a convenience. */ }
+}
+
 // Remember maps created in this browser and mark them in the library.
 (() => {
   const readIds = (): string[] => {
@@ -35,9 +45,7 @@ function isMasterMap(mapId: string): boolean {
             if (!payload || typeof payload !== "object") return;
             const map = (payload as { map?: { id?: unknown } }).map;
             if (typeof map?.id !== "string" || !map.id) return;
-            const ids = new Set(readIds());
-            ids.add(map.id);
-            localStorage.setItem(masterMapStorageKey, JSON.stringify([...ids]));
+            rememberMasterMap(map.id);
             requestAnimationFrame(decorateCards);
           }).catch(() => undefined);
         }
