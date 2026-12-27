@@ -130,7 +130,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
   assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
   assert.ok(canvas.includes("private drawDirty(): void"));
-  assert.ok(canvas.includes("this.previews.set(id,{x:start.x+dx,y:start.y+dy})"));
+  assert.ok(canvas.includes("const next={x:start.x+dx,y:start.y+dy}"));
   assert.ok(main.includes("onPreview: () => {},"));
   assert.equal(main.split("realtime?.send('token.preview'").length - 1, 1, "only one preview is sent per drop");
   assert.ok(main.includes("onPreview: () => {},"));
