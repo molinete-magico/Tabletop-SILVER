@@ -4,6 +4,15 @@
   "regions": ["gru1"],
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/_edge/mesa-api/(.*)",
+      "headers": [
+        { "key": "Content-Type", "value": "application/typescript" },
+        { "key": "Cache-Control", "value": "public, max-age=60" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
