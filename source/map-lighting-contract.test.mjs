@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(path, 'utf8');
 
 test('iluminação é armazenada individualmente por mapa', () => {
-  const migration = read('supabase/migrations/20261227170000_map_lighting.sql');
+  const migration = read('supabase/migrations/20261227215249_map_lighting.sql');
   assert.match(migration, /add column if not exists lighting_color/);
   assert.match(migration, /add column if not exists lighting_intensity/);
   assert.match(migration, /lighting_intensity between 0 and 100/);
