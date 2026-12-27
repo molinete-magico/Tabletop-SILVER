@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "headers": [
     {
-      "source": "/edge-src/mesa-api/(.*)",
+      "source": "/_edge/mesa-api/(.*)",
       "headers": [
         { "key": "Content-Type", "value": "application/typescript" },
         { "key": "Cache-Control", "value": "public, max-age=60" }
@@ -14,7 +14,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/edge-src/mesa-api/index.ts", "destination": "/edge-src/mesa-api/index.ts.txt" },
     {
       "source": "/api/:path*",
       "destination": "https://guohjxrqjcdrcafbehbe.supabase.co/functions/v1/mesa-api/:path*"
