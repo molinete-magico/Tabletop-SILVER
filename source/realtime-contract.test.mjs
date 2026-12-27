@@ -110,7 +110,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(main.includes("state.changed"));
   assert.ok(main.includes("revision !== activeRevision + 1"));
   assert.ok(main.includes("8000 : 450"));
-  assert.ok(canvas.includes("lastPreviewAt >= 8"));
+  assert.ok(canvas.includes("private groupStarts = new Map<string, Point>()"));
   assert.ok(canvas.includes("Math.round(x/gridSize)*gridSize"));
   assert.ok(canvas.includes("Math.round(y/gridSize)*gridSize"));
   assert.ok(canvas.includes("animatePreview(token.id, visualStart, target, 140)"));
@@ -130,11 +130,11 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("if (this.mapImage.complete && this.mapImage.naturalWidth)"));
   assert.ok(!canvas.includes("ctx.fillStyle='#000'"));
   assert.ok(canvas.includes("private drawDirty(): void"));
-  assert.ok(canvas.includes("this.drawTokenDirty(token,previous,snapped)"));
+  assert.ok(canvas.includes("this.previews.set(id,{x:start.x+dx,y:start.y+dy})"));
   assert.ok(main.includes("onPreview: () => {},"));
   assert.equal(main.split("realtime?.send('token.preview'").length - 1, 1, "only one preview is sent per drop");
   assert.ok(main.includes("onPreview: () => {},"));
-  assert.ok(canvas.includes("this.callbacks.onCommitMove(token, position.x, position.y)"));
+  assert.ok(canvas.includes("this.callbacks.onCommitMove(token,pos.x,pos.y)"));
   assert.ok(canvas.includes("5000"));
   const commit = main.indexOf("onCommitMove: async (token, x, y) =>");
   const preview = main.indexOf("realtime?.send('token.preview', { tokenId: token.id, x, y });", commit);
