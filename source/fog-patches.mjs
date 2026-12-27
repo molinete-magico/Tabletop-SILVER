@@ -18,7 +18,7 @@ canvas = replaceOnce(canvas,
   "  private previews = new Map<string, Point>();\n",
   "  private previews = new Map<string, Point>();\n  private hiddenFogCells = new Set<string>();\n  private fogTool: 'hide' | 'reveal' | null = null;\n  private fogPointerId: number | null = null;\n  private fogChanged = false;\n",
   "fog canvas state");
-const clearPreviewPattern = /  clearPreview\\(tokenId: string\\): void \\{[\\s\\S]*?\\n  \\}/;
+const clearPreviewPattern = /  clearPreview\(tokenId: string\): void \{[\s\S]*?\n  \}/;
 const clearPreviewMatch = canvas.match(clearPreviewPattern);
 if (!clearPreviewMatch) throw new Error("Patch target not found: fog canvas controls");
 canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
