@@ -9,7 +9,6 @@ execFileSync('node', ['source/rendering-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/mobile-rendering-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/token-handoff-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/branding-patches.mjs'], { stdio: 'inherit' });
-execFileSync('node', ['source/master-map-label-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/fog-patches.mjs'], { stdio: 'inherit' });
 execFileSync('node', ['source/multi-select-patches.mjs'], { cwd: root, stdio: 'inherit' });
 execFileSync(resolve(root, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.json'], { cwd: source, stdio: 'inherit' });
