@@ -1,0 +1,10 @@
+root.addEventListener('input', (event) => {
+  const target = event.target as HTMLInputElement;
+  if (target.matches('[data-lighting-color]')) { setMapLighting(target.value, Number(document.querySelector<HTMLInputElement>('[data-lighting-intensity]')?.value ?? 0)); return; }
+  if (target.matches('[data-lighting-hex]')) {
+    if (/^#[0-9a-f]{6}$/i.test(target.value)) setMapLighting(target.value, Number(document.querySelector<HTMLInputElement>('[data-lighting-intensity]')?.value ?? 0));
+    return;
+  }
+  if (target.matches('[data-lighting-intensity]')) setMapLighting(activeMap?.lightingColor ?? '#ffffff', Number(target.value));
+});
+
