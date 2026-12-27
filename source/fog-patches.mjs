@@ -11,10 +11,6 @@ function replaceOnce(source, pattern, replacement, label) {
 
 let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
 canvas = replaceOnce(canvas,
-  "  onSelectToken: (token: TokenRecord | null, screenPoint?: Point) => void;\n",
-  "  onSelectToken: (token: TokenRecord | null, screenPoint?: Point) => void;\n  onFogChange: (hiddenCells: string[]) => void;\n",
-  "fog canvas callback");
-canvas = replaceOnce(canvas,
   "  private previews = new Map<string, Point>();\n",
   "  private previews = new Map<string, Point>();\n  private hiddenFogCells = new Set<string>();\n  private fogTool: 'hide' | 'reveal' | null = null;\n  private fogPointerId: number | null = null;\n  private fogChanged = false;\n",
   "fog canvas state");
@@ -54,7 +50,7 @@ canvas = replaceOnce(canvas,
   "fog pointer move");
 canvas = replaceOnce(canvas,
   "    this.pointers.delete(event.pointerId);\n    if (this.pinch) {",
-  "    this.pointers.delete(event.pointerId);\n    if (this.fogPointerId === event.pointerId) {\n      this.fogPointerId = null;\n      if (this.fogChanged) this.callbacks.onFogChange([...this.hiddenFogCells]);\n      this.fogChanged = false;\n      return;\n    }\n    if (this.pinch) {",
+  "    this.pointers.delete(event.pointerId);\n    if (this.fogPointerId === event.pointerId) {\n      this.fogPointerId = null;\n      if (this.fogChanged) window.dispatchEvent(new CustomEvent('mesa-fog-change', { detail: [...this.hiddenFogCells] }));\n      this.fogChanged = false;\n      return;\n    }\n    if (this.pinch) {",
   "fog pointer commit");
 
 writeFileSync(resolve(root, "src/canvas.ts"), canvas);
@@ -64,10 +60,6 @@ main = replaceOnce(main,
   "      <div class=\"canvas-tools\">",
   "      ${isMasterMap(activeMap.id) ? `<div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>` : ''}\n      <div class=\"canvas-tools\">",
   "master fog controls");
-const selectCallback = main.match(/\s+onSelectToken: \(token, point\) => \{/);
-if (!selectCallback || selectCallback.index === undefined) throw new Error("Patch target not found: fog save callback");
-main = main.slice(0, selectCallback.index) + "    onFogChange: (cells) => { void saveFogState(cells); },\n" + main.slice(selectCallback.index);
-
 main = replaceOnce(main,
   "  connectRoom(snapshot.realtimeTopic);\n}\n\nfunction renderTabletop(): void {",
   "  connectRoom(snapshot.realtimeTopic);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
@@ -84,6 +76,10 @@ main += `
 
 // Fog is stored once per map and broadcast to everyone currently viewing it.
 let activeFogTool: 'hide' | 'reveal' | null = null;
+window.addEventListener('mesa-fog-change', (event) => {
+  const cells = (event as CustomEvent<unknown>).detail;
+  if (Array.isArray(cells) && cells.every((cell) => typeof cell === 'string')) void saveFogState(cells);
+});
 
 async function loadFogState(): Promise<void> {
   if (!activeMap) return;
