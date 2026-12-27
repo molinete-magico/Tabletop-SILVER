@@ -11,6 +11,8 @@ test('iluminação é armazenada individualmente por mapa', () => {
   assert.match(migration, /lighting_intensity between 0 and 100/);
   assert.match(migration, /'lightingColor', new\.lighting_color/);
   assert.match(migration, /'lightingIntensity', new\.lighting_intensity/);
+  const realtimeMigration = read('supabase/migrations/20261227220325_map_lighting_realtime.sql');
+  assert.match(realtimeMigration, /lighting_color, lighting_intensity/);
 });
 
 test('renderização tinge somente a imagem base, antes da grade e dos tokens', () => {
