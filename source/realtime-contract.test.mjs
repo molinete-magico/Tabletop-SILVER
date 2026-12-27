@@ -145,7 +145,7 @@ test("clientes recuperam revisões perdidas e preservam preview até o commit", 
   assert.ok(canvas.includes("private hiddenFogCells = new Set<string>();"));
   assert.ok(canvas.includes("this.drawGrid(ctx); this.drawFog(ctx); ctx.restore(); this.draw();"));
   assert.ok(canvas.includes("this.element.setPointerCapture(event.pointerId);"));
-  assert.ok(canvas.includes("this.drawStatic();\\n    this.draw();"), "loading saved fog redraws the map layer");
+  assert.ok(canvas.includes("this.drawStatic();\n    this.draw();"), "loading saved fog redraws the map layer");
   const drawNowStart = canvas.indexOf("private drawNow(): void");
   const backgroundComposite = canvas.indexOf("ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);", drawNowStart);
   const tokenLayer = canvas.indexOf("for(const token of this.tokens)", drawNowStart);
