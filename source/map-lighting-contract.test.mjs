@@ -26,7 +26,7 @@ test('renderização tinge somente a imagem base, antes da grade e dos tokens', 
 test('API valida HEX e intensidade e devolve a iluminação do mapa', () => {
   const api = read('.mesa-source/src/api.ts');
   const edge = read('supabase/functions/mesa-lighting/index.ts');
-  assert.match(api, /requestLighting/);
+  assert.match(api, /requestLighting/);\n  assert.match(api, /since === undefined && 'map' in result/);
   assert.match(api, /fetch\('\/lighting-api\//);
   assert.match(edge, /group_sessions/);
   assert.match(edge, /share_token_hash/);
