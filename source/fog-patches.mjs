@@ -23,8 +23,8 @@ canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
     this.hiddenFogCells = new Set(cells.filter((cell) => /^-?\d+,-?\d+$/.test(cell)));
     this.drawStatic();
     this.draw();
+  }
 
-  setFogTool(tool: 'hide' | 'reveal' | null): void {
     this.fogTool = tool;
     this.fogPointerId = null;
     this.fogChanged = false;
@@ -53,7 +53,6 @@ canvas = replaceOnce(canvas,
   "    this.pointers.delete(event.pointerId);\n    if (this.fogPointerId === event.pointerId) {\n      this.fogPointerId = null;\n      if (this.fogChanged) window.dispatchEvent(new CustomEvent('mesa-fog-change', { detail: [...this.hiddenFogCells] }));\n      this.fogChanged = false;\n      return;\n    }\n    if (this.pinch) {",
   "fog pointer commit");
 
-console.log("FOG DEBUG", JSON.stringify(canvas.split("\n").slice(225,242)));
 writeFileSync(resolve(root, "src/canvas.ts"), canvas);
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
