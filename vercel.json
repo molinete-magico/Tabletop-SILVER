@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "headers": [
     {
-      "source": "/_edge/mesa-api/(.*)",
+      "source": "/edge-src/mesa-api/(.*)",
       "headers": [
         { "key": "Content-Type", "value": "application/typescript" },
         { "key": "Cache-Control", "value": "public, max-age=60" }
