@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "extract": "node scripts/extract-source.mjs",
+    "prebuild": "node scripts/unpack-session-overrides.mjs",
     "build": "node scripts/build.mjs"
   },
   "devDependencies": {
