@@ -31,6 +31,11 @@ edit('src/api.ts', s => {
     'lighting API function');
 });
 
+edit('src/api.ts', s => replaceOnce(s,
+  "export async function getMap(id: string, since?: number): Promise<MapSnapshot | MapDelta> {\n  const query = since === undefined ? '' : `?since=${encodeURIComponent(String(since))}`;\n  return request<MapSnapshot | MapDelta>(`maps/${encodeURIComponent(id)}${query}`);\n}",
+  readFileSync(resolve(root, 'source/lighting-get-map-function.txt'), 'utf8'),
+  'hydrate initial map lighting'));
+
 edit('src/canvas.ts', s => {
   s = replaceOnce(s,
     '    const changedImage = this.map.imageUrl !== map.imageUrl;',
