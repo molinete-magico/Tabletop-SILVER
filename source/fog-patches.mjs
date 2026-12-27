@@ -2,25 +2,43 @@ import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(".mesa-source");
-function replaceOnce(source, pattern, replacement, label) {
-  if (!(typeof pattern === "string" ? source.includes(pattern) : pattern.test(source))) {
-    throw new Error("Patch target not found: " + label);
-  }
-  return source.replace(pattern, replacement);
+function replaceOnce(source, before, after, label) {
+  const index = source.indexOf(before);
+  if (index < 0) throw new Error("Patch target not found: " + label);
+  return source.slice(0, index) + after + source.slice(index + before.length);
 }
 
 let canvas = readFileSync(resolve(root, "src/canvas.ts"), "utf8");
-canvas = replaceOnce(canvas,
-  "  private previews = new Map<string, Point>();\n",
-  "  private previews = new Map<string, Point>();\n  private hiddenFogCells = new Set<string>();\n  private fogTool: 'hide' | 'reveal' | null = null;\n  private fogPointerId: number | null = null;\n  private fogChanged = false;\n",
-  "fog canvas state");
-const clearPreviewPattern = /  clearPreview\(tokenId: string\): void \{[\s\S]*?\n  \}/;
-const clearPreviewMatch = canvas.match(clearPreviewPattern);
-if (!clearPreviewMatch) throw new Error("Patch target not found: fog canvas controls");
-canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
 
-  setFogCells(cells: string[]): void {
-    this.hiddenFogCells = new Set(cells.filter((cell) => /^-?\d+,-?\d+$/.test(cell)));
+// The fog is rendered with the cached map, but input belongs to a separate,
+// transparent DOM surface. It never shares pointer events with the token canvas.
+canvas = replaceOnce(
+  canvas,
+  "  private previews = new Map<string, Point>();\n",
+  "  private previews = new Map<string, Point>();\n  private hiddenFogCells = new Set<string>();\n  private fogTool: 'hide' | 'reveal' | null = null;\n  private fogPointerId: number | null = null;\n  private fogChanged = false;\n  private fogInput: HTMLDivElement;\n",
+  "fog state and independent input surface",
+);
+
+canvas = replaceOnce(
+  canvas,
+  "    this.ctx = context;\n    host.append(this.element);",
+  "    this.ctx = context;\n    this.fogInput = document.createElement('div');\n    this.fogInput.className = 'fog-input-layer';\n    this.fogInput.setAttribute('aria-label', 'Pintura da névoa de guerra');\n    this.fogInput.style.pointerEvents = 'none';\n    host.append(this.element);\n    host.append(this.fogInput);",
+  "create transparent fog input surface",
+);
+
+canvas = replaceOnce(
+  canvas,
+  "    this.element.addEventListener('pointercancel', this.onPointerCancel);",
+  "    this.element.addEventListener('pointercancel', this.onPointerCancel);\n    this.fogInput.addEventListener('pointerdown', this.onFogPointerDown);\n    this.fogInput.addEventListener('pointermove', this.onFogPointerMove);\n    this.fogInput.addEventListener('pointerup', this.onFogPointerUp);\n    this.fogInput.addEventListener('pointercancel', this.onFogPointerCancel);\n    this.fogInput.addEventListener('wheel', this.onFogWheel, { passive: false });",
+  "bind independent fog input events",
+);
+
+const controlsAnchor = "  getSelectedToken(): TokenRecord | null {";
+canvas = replaceOnce(
+  canvas,
+  controlsAnchor,
+  `  setFogCells(cells: string[]): void {
+    this.hiddenFogCells = new Set(cells.filter((cell) => /^-?\\d+,-?\\d+$/.test(cell)));
     this.drawStatic();
     this.draw();
   }
@@ -29,59 +47,160 @@ canvas = canvas.replace(clearPreviewPattern, clearPreviewMatch[0] + `
     this.fogTool = tool;
     this.fogPointerId = null;
     this.fogChanged = false;
-    // Fog owns canvas input until explicitly deactivated.
     this.pointers.clear();
+    this.drag = null;
+    this.pan = null;
     this.pinch = null;
-    this.element.style.cursor = tool ? 'crosshair' : '';
+    this.element.classList.remove('dragging');
+    this.fogInput.style.pointerEvents = tool ? 'auto' : 'none';
+    this.fogInput.classList.toggle('active', tool !== null);
   }
-`);
 
-canvas = replaceOnce(canvas,
+  private fogLocalPoint(event: PointerEvent): Point {
+    const rect = this.fogInput.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  private onFogPointerDown = (event: PointerEvent): void => {
+    if (!this.fogTool || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.fogPointerId = event.pointerId;
+    this.fogChanged = false;
+    this.fogInput.setPointerCapture(event.pointerId);
+    this.paintFog(this.fogLocalPoint(event));
+  };
+
+  private onFogPointerMove = (event: PointerEvent): void => {
+    if (!this.fogTool || this.fogPointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.paintFog(this.fogLocalPoint(event));
+  };
+
+  private commitFogStroke(): void {
+    if (this.fogChanged) {
+      window.dispatchEvent(new CustomEvent('mesa-fog-change', { detail: [...this.hiddenFogCells] }));
+    }
+    this.fogChanged = false;
+    this.fogPointerId = null;
+  }
+
+  private onFogPointerUp = (event: PointerEvent): void => {
+    if (this.fogPointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.commitFogStroke();
+  };
+
+  private onFogPointerCancel = (event: PointerEvent): void => {
+    if (this.fogPointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.commitFogStroke();
+  };
+
+  private onFogWheel = (event: WheelEvent): void => {
+    if (!this.fogTool) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  private paintFog(point: Point): void {
+    if (!this.fogTool) return;
+    const size = this.map.gridSize;
+    if (size <= 0) return;
+    const world = screenToMap(point, this.camera);
+    const column = Math.floor((world.x - this.map.gridOffsetX) / size);
+    const row = Math.floor((world.y - this.map.gridOffsetY) / size);
+    const x = this.map.gridOffsetX + column * size;
+    const y = this.map.gridOffsetY + row * size;
+    if (x >= this.map.width || y >= this.map.height || x + size <= 0 || y + size <= 0) return;
+    const key = column + ',' + row;
+    const changed = this.fogTool === 'hide' ? !this.hiddenFogCells.has(key) : this.hiddenFogCells.has(key);
+    if (!changed) return;
+    if (this.fogTool === 'hide') this.hiddenFogCells.add(key);
+    else this.hiddenFogCells.delete(key);
+    this.fogChanged = true;
+    this.drawStatic();
+    this.draw();
+  }
+
+  getSelectedToken(): TokenRecord | null {`,
+  "fog tool controls and independent pointer handlers",
+);
+
+canvas = replaceOnce(
+  canvas,
+  "    this.element.removeEventListener('pointercancel', this.onPointerCancel);",
+  "    this.element.removeEventListener('pointercancel', this.onPointerCancel);\n    this.fogInput.removeEventListener('pointerdown', this.onFogPointerDown);\n    this.fogInput.removeEventListener('pointermove', this.onFogPointerMove);\n    this.fogInput.removeEventListener('pointerup', this.onFogPointerUp);\n    this.fogInput.removeEventListener('pointercancel', this.onFogPointerCancel);\n    this.fogInput.removeEventListener('wheel', this.onFogWheel);",
+  "remove fog input listeners",
+);
+canvas = replaceOnce(canvas, "    this.element.remove();", "    this.element.remove();\n    this.fogInput.remove();", "remove fog input surface");
+
+canvas = replaceOnce(
+  canvas,
   "      this.drawGrid(ctx); ctx.restore();",
-  "      this.drawGrid(ctx); this.drawFog(ctx); ctx.restore(); this.draw();",
-  "draw fog into cached map layer");
-canvas = replaceOnce(canvas,
-  "  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {",
-  "  private drawFog(ctx: CanvasRenderingContext2D): void {\n    const size = this.map.gridSize;\n    if (size <= 0 || this.hiddenFogCells.size === 0) return;\n    ctx.save();\n    ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';\n    for (const key of this.hiddenFogCells) {\n      const [columnText, rowText] = key.split(',');\n      const column = Number(columnText);\n      const row = Number(rowText);\n      if (!Number.isInteger(column) || !Number.isInteger(row)) continue;\n      const x = this.map.gridOffsetX + column * size;\n      const y = this.map.gridOffsetY + row * size;\n      if (x >= this.map.width || y >= this.map.height || x + size <= 0 || y + size <= 0) continue;\n      ctx.fillRect(Math.max(0, x), Math.max(0, y), Math.min(size, this.map.width - Math.max(0, x)), Math.min(size, this.map.height - Math.max(0, y)));\n    }\n    ctx.restore();\n  }\n\n  private paintFog(point: Point): void {\n    if (!this.fogTool) return;\n    const world = screenToMap(point, this.camera);\n    const size = this.map.gridSize;\n    const column = Math.floor((world.x - this.map.gridOffsetX) / size);\n    const row = Math.floor((world.y - this.map.gridOffsetY) / size);\n    const x = this.map.gridOffsetX + column * size;\n    const y = this.map.gridOffsetY + row * size;\n    if (x >= this.map.width || y >= this.map.height || x + size <= 0 || y + size <= 0) return;\n    const key = column + ',' + row;\n    const changed = this.fogTool === 'hide' ? !this.hiddenFogCells.has(key) : this.hiddenFogCells.has(key);\n    if (!changed) return;\n    if (this.fogTool === 'hide') this.hiddenFogCells.add(key);\n    else this.hiddenFogCells.delete(key);\n    this.fogChanged = true;\n    this.drawStatic();\n    this.draw();\n  }\n\n  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {",
-  "fog draw and painting");
-canvas = replaceOnce(canvas,
-  "    this.pointers.set(event.pointerId, point);\n\n    if (this.pointers.size >= 2) {",
-  "    if (this.fogTool) {\n      event.preventDefault();\n      if (event.button === 0 || event.pointerType !== 'mouse') {\n        this.element.setPointerCapture(event.pointerId);\n        this.fogPointerId = event.pointerId;\n      }\n      return;\n    }\n\n    this.pointers.set(event.pointerId, point);\n\n    if (this.pointers.size >= 2) {",
-  "fog pointer start");
-canvas = replaceOnce(canvas,
-  "    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.pinch && this.pointers.size >= 2) {",
-  "    if (this.fogTool) {\n      if (this.fogPointerId === event.pointerId) this.paintFog(point);\n      return;\n    }\n\n    if (this.pointers.has(event.pointerId)) this.pointers.set(event.pointerId, point);\n\n    if (this.pinch && this.pointers.size >= 2) {",
-  "fog pointer move");
-canvas = replaceOnce(canvas,
-  "    this.pointers.delete(event.pointerId);\n    if (this.pinch) {",
-  "    if (this.fogTool) {\n      if (this.fogPointerId === event.pointerId) {\n        this.fogPointerId = null;\n        if (this.fogChanged) window.dispatchEvent(new CustomEvent('mesa-fog-change', { detail: [...this.hiddenFogCells] }));\n        this.fogChanged = false;\n      }\n      this.pointers.delete(event.pointerId);\n      return;\n    }\n\n    this.pointers.delete(event.pointerId);\n    if (this.pinch) {",
-  "fog pointer commit");
+  "      this.drawGrid(ctx); this.drawFog(ctx); ctx.restore();",
+  "draw fog into cached map layer",
+);
+canvas = replaceOnce(
+  canvas,
+  "  private drawGrid(ctx: CanvasRenderingContext2D): void {",
+  `  private drawFog(ctx: CanvasRenderingContext2D): void {
+    const size = this.map.gridSize;
+    if (size <= 0 || this.hiddenFogCells.size === 0) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.94)';
+    for (const key of this.hiddenFogCells) {
+      const [columnText, rowText] = key.split(',');
+      const column = Number(columnText);
+      const row = Number(rowText);
+      if (!Number.isInteger(column) || !Number.isInteger(row)) continue;
+      const x = this.map.gridOffsetX + column * size;
+      const y = this.map.gridOffsetY + row * size;
+      if (x >= this.map.width || y >= this.map.height || x + size <= 0 || y + size <= 0) continue;
+      const left = Math.max(0, x);
+      const top = Math.max(0, y);
+      ctx.fillRect(left, top, Math.min(size, this.map.width - left), Math.min(size, this.map.height - top));
+    }
+    ctx.restore();
+  }
 
+  private drawGrid(ctx: CanvasRenderingContext2D): void {`,
+  "draw fog under the token layer",
+);
 writeFileSync(resolve(root, "src/canvas.ts"), canvas);
 
 let main = readFileSync(resolve(root, "src/main.ts"), "utf8");
-main = replaceOnce(main,
+main = replaceOnce(
+  main,
   "      <div class=\"canvas-tools\">",
   "      <div class=\"fog-tools\"><button class=\"button\" type=\"button\" data-action=\"fog-hide\">Ocultar</button><button class=\"button\" type=\"button\" data-action=\"fog-reveal\">Revelar</button></div>\\n      <div class=\"canvas-tools\">",
-  "master fog controls");
-main = replaceOnce(main,
+  "fog controls",
+);
+main = replaceOnce(
+  main,
   "  connectRoom(snapshot.realtimeTopic);\n}\n\nfunction renderTabletop(): void {",
   "  connectRoom(snapshot.realtimeTopic);\n  void loadFogState();\n}\n\nfunction renderTabletop(): void {",
-  "load fog after opening map");
-main = replaceOnce(main,
+  "load saved fog when map opens",
+);
+main = replaceOnce(
+  main,
   "function handleRealtimeEvent(event: RealtimeEvent): void {\n",
   "function handleRealtimeEvent(event: RealtimeEvent): void {\n  if (event.event === 'fog.changed') {\n    const cells = event.payload.hiddenCells;\n    if (Array.isArray(cells) && cells.every((cell) => typeof cell === 'string')) mapCanvas?.setFogCells(cells);\n    return;\n  }\n",
-  "receive fog broadcast");
-main = replaceOnce(main,
+  "receive fog broadcasts",
+);
+main = replaceOnce(
+  main,
   "  const action = target.dataset.action;\n",
   "  const action = target.dataset.action;\n  if (action === 'fog-hide' || action === 'fog-reveal') {\n    const next = action === 'fog-hide' ? 'hide' : 'reveal';\n    activeFogTool = activeFogTool === next ? null : next;\n    mapCanvas?.setFogTool(activeFogTool);\n    document.querySelector('[data-action=fog-hide]')?.classList.toggle('button-primary', activeFogTool === 'hide');\n    document.querySelector('[data-action=fog-reveal]')?.classList.toggle('button-primary', activeFogTool === 'reveal');\n    return;\n  }\n",
-  "fog tool actions");
+  "toggle fog tools",
+);
 main += `
 
-// Remove obsolete local-only master marker.
 try { localStorage.removeItem("pato.master-map-ids.v1"); } catch { /* Storage may be unavailable. */ }
 
-// Fog is stored once per map and broadcast to everyone currently viewing it.
 let activeFogTool: 'hide' | 'reveal' | null = null;
 window.addEventListener('mesa-fog-change', (event) => {
   const cells = (event as CustomEvent<unknown>).detail;
@@ -129,6 +248,8 @@ appendFileSync(resolve(root, "public/styles.css"), `
 
 .fog-tools { position: absolute; z-index: 6; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 5px; padding: 5px; border: 1px solid #242424; border-radius: 8px; background: rgba(13,13,13,.94); }
 .fog-tools .button { min-width: 66px; }
+.fog-input-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; touch-action: none; cursor: crosshair; }
+.fog-input-layer.active { pointer-events: auto; }
 @media (max-width: 720px) { .fog-tools { left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); } }
 `);
-console.log("Shared fog-of-war tools and canvas rendering applied.");
+console.log("Fog input refactored to an independent pointer surface.");
