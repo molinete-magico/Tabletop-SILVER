@@ -55,11 +55,23 @@ edit('src/canvas.ts', s => {
 });
 edit('src/main.ts', s => {
   s = replaceOnce(s,
+    'const nextMap = sameMapRender && current ? { ...snapshot.map, imageUrl: current.imageUrl } : snapshot.map;',
+    'const nextMap = withLightingDraft(sameMapRender && current ? { ...snapshot.map, imageUrl: current.imageUrl } : snapshot.map);',
+    'preserve active lighting draft across snapshots');
+  s = replaceOnce(s,
+    'if (activeMap) activeMap = { ...activeMap, revision: activeRevision, realtimeTopic: delta.realtimeTopic };',
+    'if (activeMap) activeMap = withLightingDraft({ ...activeMap, revision: activeRevision, realtimeTopic: delta.realtimeTopic });',
+    'preserve active lighting draft across realtime deltas');
+  s = replaceOnce(s,
+    'activeMap = { ...activeMap, ...(event.payload as Partial<MapRecord>) };',
+    'activeMap = withLightingDraft({ ...activeMap, ...(event.payload as Partial<MapRecord>) });',
+    'preserve active lighting draft across map events');
+  s = replaceOnce(s,
     '  updateMapGrid, updateTokenSize, uploadMapImage, uploadTokenImage, setShareAccessToken,',
     '  updateMapGrid, updateMapLighting, updateTokenSize, uploadMapImage, uploadTokenImage, setShareAccessToken,', 'lighting API import');
   s = replaceOnce(s,
     'let tokenPlacement: { mapId: string; x: number; y: number } | null = null;',
-    'let tokenPlacement: { mapId: string; x: number; y: number } | null = null;\nlet lightingSaveTimers = new Map<string, number>();', 'lighting save timers');
+    'let tokenPlacement: { mapId: string; x: number; y: number } | null = null;\nlet lightingSaveTimers = new Map<string, number>();\nlet lightingDraft: { mapId: string; color: string; intensity: number } | null = null;', 'lighting save timers and draft');
   s = replaceOnce(s, 'function renderTabletop(): void {',
     readFileSync(resolve(root, 'source/lighting-ui-snippet.txt'), 'utf8') + 'function renderTabletop(): void {', 'lighting UI helpers');
   s = replaceOnce(s,

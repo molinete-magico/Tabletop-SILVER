@@ -1,23 +1,38 @@
 function closeLightingPanel(): void {
   document.querySelector('#lighting-panel')?.remove();
+  lightingDraft = null;
   document.querySelector('[data-action="map-lighting"]')?.classList.remove('active');
+}
+
+function withLightingDraft(map: MapRecord): MapRecord {
+  const draft = lightingDraft;
+  return draft?.mapId === map.id
+    ? { ...map, lightingColor: draft.color, lightingIntensity: draft.intensity }
+    : map;
 }
 
 function setMapLighting(color: string, intensity: number): void {
   if (!activeMap || !/^#[0-9a-f]{6}$/i.test(color)) return;
   const safeIntensity = Math.max(0, Math.min(100, Math.round(intensity)));
-  activeMap = { ...activeMap, lightingColor: color.toLowerCase(), lightingIntensity: safeIntensity };
-  mapCanvas?.setLighting(activeMap.lightingColor, safeIntensity);
+  const normalizedColor = color.toLowerCase();
+  const mapId = activeMap.id;
+  activeMap = { ...activeMap, lightingColor: normalizedColor, lightingIntensity: safeIntensity };
+  lightingDraft = { mapId, color: normalizedColor, intensity: safeIntensity };
+  mapCanvas?.setLighting(normalizedColor, safeIntensity);
+  document.querySelectorAll<HTMLButtonElement>('#lighting-panel [data-action="lighting-preset"]').forEach((button) => {
+    const selected = button.dataset.color?.toLowerCase() === normalizedColor && Number(button.dataset.intensity) === safeIntensity;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
   const hex = document.querySelector<HTMLInputElement>('[data-lighting-hex]');
   const picker = document.querySelector<HTMLInputElement>('[data-lighting-color]');
   const slider = document.querySelector<HTMLInputElement>('[data-lighting-intensity]');
   const output = document.querySelector<HTMLElement>('[data-lighting-output]');
-  if (hex && hex.value !== color.toLowerCase()) hex.value = color.toLowerCase();
-  if (picker && picker.value !== color.toLowerCase()) picker.value = color.toLowerCase();
+  if (hex && hex.value !== normalizedColor) hex.value = normalizedColor;
+  if (picker && picker.value !== normalizedColor) picker.value = normalizedColor;
   if (slider && slider.value !== String(safeIntensity)) slider.value = String(safeIntensity);
   if (output && output.textContent !== safeIntensity + '%') output.textContent = safeIntensity + '%';
-  const mapId = activeMap.id;
-  const savedColor = activeMap.lightingColor ?? '#ffffff';
+  const savedColor = normalizedColor;
   const savedIntensity = activeMap.lightingIntensity ?? 0;
   const previousTimer = lightingSaveTimers.get(mapId);
   if (previousTimer !== undefined) window.clearTimeout(previousTimer);
@@ -37,6 +52,7 @@ function toggleLightingPanel(): void {
   if (!activeMap) return;
   const color = /^#[0-9a-f]{6}$/i.test(activeMap.lightingColor ?? '') ? activeMap.lightingColor ?? '#ffffff' : '#ffffff';
   const intensity = Math.max(0, Math.min(100, Number(activeMap.lightingIntensity ?? 0)));
+  lightingDraft = { mapId: activeMap.id, color: color.toLowerCase(), intensity };
   const panel = document.createElement('section');
   panel.id = 'lighting-panel';
   panel.className = 'lighting-panel';
@@ -44,11 +60,11 @@ function toggleLightingPanel(): void {
   panel.innerHTML = `
     <div class="lighting-heading"><strong>Iluminação</strong><button type="button" class="button button-icon" data-action="close-lighting" aria-label="Fechar">×</button></div>
     <div class="lighting-presets">
-      <button type="button" data-action="lighting-preset" data-color="#ffffff" data-intensity="0" class="${intensity === 0 ? 'active' : ''}">Normal</button>
-      <button type="button" data-action="lighting-preset" data-color="#527bce" data-intensity="42">Azul</button>
-      <button type="button" data-action="lighting-preset" data-color="#e3a45d" data-intensity="38">Quente</button>
-      <button type="button" data-action="lighting-preset" data-color="#ce5050" data-intensity="42">Vermelho</button>
-      <button type="button" data-action="lighting-preset" data-color="#946bd1" data-intensity="42">Violeta</button>
+      <button type="button" data-action="lighting-preset" data-color="#ffffff" data-intensity="0" class="${color.toLowerCase() === '#ffffff' && intensity === 0 ? 'active' : ''}" aria-pressed="${color.toLowerCase() === '#ffffff' && intensity === 0 ? 'true' : 'false'}">Normal</button>
+      <button type="button" data-action="lighting-preset" data-color="#527bce" data-intensity="42" class="${color.toLowerCase() === '#527bce' && intensity === 42 ? 'active' : ''}" aria-pressed="${color.toLowerCase() === '#527bce' && intensity === 42 ? 'true' : 'false'}">Azul</button>
+      <button type="button" data-action="lighting-preset" data-color="#e3a45d" data-intensity="38" class="${color.toLowerCase() === '#e3a45d' && intensity === 38 ? 'active' : ''}" aria-pressed="${color.toLowerCase() === '#e3a45d' && intensity === 38 ? 'true' : 'false'}">Quente</button>
+      <button type="button" data-action="lighting-preset" data-color="#ce5050" data-intensity="42" class="${color.toLowerCase() === '#ce5050' && intensity === 42 ? 'active' : ''}" aria-pressed="${color.toLowerCase() === '#ce5050' && intensity === 42 ? 'true' : 'false'}">Vermelho</button>
+      <button type="button" data-action="lighting-preset" data-color="#946bd1" data-intensity="42" class="${color.toLowerCase() === '#946bd1' && intensity === 42 ? 'active' : ''}" aria-pressed="${color.toLowerCase() === '#946bd1' && intensity === 42 ? 'true' : 'false'}">Violeta</button>
     </div>
     <div class="lighting-custom"><label for="lighting-hex">Cor personalizada</label><div class="lighting-color-row"><input type="color" data-lighting-color value="${color}" aria-label="Escolher cor" /><input id="lighting-hex" type="text" data-lighting-hex value="${color}" maxlength="7" spellcheck="false" aria-label="Código HEX" /></div></div>
     <div class="lighting-intensity"><label for="lighting-intensity">Intensidade <output data-lighting-output>${intensity}%</output></label><input id="lighting-intensity" type="range" data-lighting-intensity min="0" max="100" step="1" value="${intensity}" /></div>

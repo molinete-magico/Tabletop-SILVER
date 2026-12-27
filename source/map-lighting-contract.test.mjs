@@ -60,3 +60,31 @@ test('painel oferece presets, HEX, intensidade e sincronização por mapa', () =
   assert.match(main, /data-lighting-intensity/);
   assert.match(main, /updateMapLighting\(mapId, savedColor, savedIntensity\)/);
 });
+
+test('seleção de cor acompanha a iluminação atual e não deixa Normal preso', () => {
+  const ui = read('source/lighting-ui-snippet.txt');
+  assert.match(ui, /button\.classList\.toggle\('active', selected\)/);
+  assert.match(ui, /button\.setAttribute\('aria-pressed', String\(selected\)\)/);
+  assert.match(ui, /color\.toLowerCase\(\) === '#ffffff' && intensity === 0/);
+  assert.match(ui, /color\.toLowerCase\(\) === '#527bce' && intensity === 42/);
+  assert.match(ui, /color\.toLowerCase\(\) === '#e3a45d' && intensity === 38/);
+  assert.match(ui, /color\.toLowerCase\(\) === '#ce5050' && intensity === 42/);
+  assert.match(ui, /color\.toLowerCase\(\) === '#946bd1' && intensity === 42/);
+});
+
+test('controle de intensidade preserva a cor do rascunho durante o arraste', () => {
+  const ui = read('source/lighting-ui-snippet.txt');
+  const input = read('source/lighting-input-snippet.txt');
+  assert.match(ui, /lightingDraft = \{ mapId, color: normalizedColor, intensity: safeIntensity \}/);
+  assert.match(input, /lightingDraft\?\.mapId === mapId \? lightingDraft\.color/);
+  assert.match(input, /updateMapLighting\(map\.id, draft\.color, draft\.intensity\)/);
+});
+
+test('sincronização realtime não substitui uma iluminação ainda em edição', () => {
+  const patch = read('source/lighting-patches.mjs');
+  const ui = read('source/lighting-ui-snippet.txt');
+  assert.match(ui, /function withLightingDraft\(map: MapRecord\): MapRecord/);
+  assert.match(patch, /preserve active lighting draft across snapshots/);
+  assert.match(patch, /preserve active lighting draft across realtime deltas/);
+  assert.match(patch, /preserve active lighting draft across map events/);
+});
