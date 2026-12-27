@@ -1,0 +1,59 @@
+function closeLightingPanel(): void {
+  document.querySelector('#lighting-panel')?.remove();
+  document.querySelector('[data-action="map-lighting"]')?.classList.remove('active');
+}
+
+function setMapLighting(color: string, intensity: number): void {
+  if (!activeMap || !/^#[0-9a-f]{6}$/i.test(color)) return;
+  const safeIntensity = Math.max(0, Math.min(100, Math.round(intensity)));
+  activeMap = { ...activeMap, lightingColor: color.toLowerCase(), lightingIntensity: safeIntensity };
+  mapCanvas?.setMap(activeMap);
+  const hex = document.querySelector<HTMLInputElement>('[data-lighting-hex]');
+  const picker = document.querySelector<HTMLInputElement>('[data-lighting-color]');
+  const slider = document.querySelector<HTMLInputElement>('[data-lighting-intensity]');
+  const output = document.querySelector<HTMLElement>('[data-lighting-output]');
+  if (hex) hex.value = color.toLowerCase();
+  if (picker) picker.value = color.toLowerCase();
+  if (slider) slider.value = String(safeIntensity);
+  if (output) output.textContent = safeIntensity + '%';
+  const mapId = activeMap.id;
+  const savedColor = activeMap.lightingColor;
+  const savedIntensity = activeMap.lightingIntensity;
+  const previousTimer = lightingSaveTimers.get(mapId);
+  if (previousTimer !== undefined) window.clearTimeout(previousTimer);
+  const timer = window.setTimeout(async () => {
+    lightingSaveTimers.delete(mapId);
+    try {
+      await updateMapLighting(mapId, savedColor, savedIntensity);
+    } catch (error) {
+      toast(apiErrorMessage(error));
+    }
+  }, 180);
+  lightingSaveTimers.set(mapId, timer);
+}
+
+function toggleLightingPanel(): void {
+  if (document.querySelector('#lighting-panel')) { closeLightingPanel(); return; }
+  if (!activeMap) return;
+  const color = /^#[0-9a-f]{6}$/i.test(activeMap.lightingColor ?? '') ? activeMap.lightingColor : '#ffffff';
+  const intensity = Math.max(0, Math.min(100, Number(activeMap.lightingIntensity ?? 0)));
+  const panel = document.createElement('section');
+  panel.id = 'lighting-panel';
+  panel.className = 'lighting-panel';
+  panel.setAttribute('aria-label', 'Iluminação do mapa');
+  panel.innerHTML = `
+    <div class="lighting-heading"><strong>Iluminação</strong><button type="button" class="button button-icon" data-action="close-lighting" aria-label="Fechar">×</button></div>
+    <div class="lighting-presets">
+      <button type="button" data-action="lighting-preset" data-color="#ffffff" data-intensity="0" class="${intensity === 0 ? 'active' : ''}">Normal</button>
+      <button type="button" data-action="lighting-preset" data-color="#527bce" data-intensity="42">Azul</button>
+      <button type="button" data-action="lighting-preset" data-color="#e3a45d" data-intensity="38">Quente</button>
+      <button type="button" data-action="lighting-preset" data-color="#ce5050" data-intensity="42">Vermelho</button>
+      <button type="button" data-action="lighting-preset" data-color="#946bd1" data-intensity="42">Violeta</button>
+    </div>
+    <div class="lighting-custom"><label for="lighting-hex">Cor personalizada</label><div class="lighting-color-row"><input type="color" data-lighting-color value="${color}" aria-label="Escolher cor" /><input id="lighting-hex" type="text" data-lighting-hex value="${color}" maxlength="7" spellcheck="false" aria-label="Código HEX" /></div></div>
+    <div class="lighting-intensity"><label for="lighting-intensity">Intensidade <output data-lighting-output>${intensity}%</output></label><input id="lighting-intensity" type="range" data-lighting-intensity min="0" max="100" step="1" value="${intensity}" /></div>
+  `;
+  document.querySelector('#tabletop')?.append(panel);
+  document.querySelector('[data-action="map-lighting"]')?.classList.add('active');
+}
+
