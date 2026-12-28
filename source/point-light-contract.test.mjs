@@ -22,7 +22,7 @@ test('luzes pontuais têm dados tipados e controles completos por mapa', () => {
   assert.match(main, /pointLightsSaveTimers=new Map/);
   assert.match(main, /point-light-place/);
   assert.match(main, /startPointLightPlacement\(light\.id\)/);
-  assert.match(main, /canvas\.addEventListener\('click',onClick\)/);
+  assert.match(patch, /canvas\.addEventListener\('pointerdown',onDown,true\)/);
 });
 
 test('restauração local e brilho reutilizam buffers em vez de um canvas por luz', () => {
