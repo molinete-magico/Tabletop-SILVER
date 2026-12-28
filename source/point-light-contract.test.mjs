@@ -9,6 +9,7 @@ const api = read('../.mesa-source/src/api.ts');
 const types = read('../.mesa-source/src/types.ts');
 const edge = read('../supabase/functions/mesa-lighting/index.ts');
 const migration = read('../supabase/migrations/20261228014339_map_point_lights.sql');
+const patch = read('./point-light-patches.mjs');
 
 test('luzes pontuais têm dados tipados e controles completos por mapa', () => {
   assert.match(types, /interface MapPointLight/);
@@ -36,12 +37,12 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.match(canvas, /setPointLights\(/);
   assert.match(canvas, /setPointLightPreview/);
   assert.match(canvas, /pointLightPreview/);
-  assert.match(main, /requestAnimationFrame\(paint\)/);
-  assert.match(main, /addEventListener\('pointermove',onMove,true\)/);
-  assert.match(main, /addEventListener\('pointerup',onUp,true\)/);
-  assert.match(main, /setPointLights\(updated,true\)/);
-  assert.match(main, /setPointLightPreview\(\{\.\.\.original,\.\.\.pending\}\)/);
-  assert.match(main, /if\(!persist\)return/);
+  assert.match(patch, /requestAnimationFrame\(paint\)/);
+  assert.match(patch, /addEventListener\('pointermove',onMove,true\)/);
+  assert.match(patch, /addEventListener\('pointerup',onUp,true\)/);
+  assert.match(patch, /setPointLights\(updated,true\)/);
+  assert.match(patch, /setPointLightPreview\(\{\.\.\.original,\.\.\.pending\}\)/);
+  assert.match(patch, /if\(!persist\)return/);
 });
 
 test('luzes são persistidas e transmitidas por eventos realtime', () => {
