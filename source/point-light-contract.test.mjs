@@ -8,7 +8,7 @@ const main = read('../.mesa-source/src/main.ts');
 const api = read('../.mesa-source/src/api.ts');
 const types = read('../.mesa-source/src/types.ts');
 const edge = read('../supabase/functions/mesa-lighting/index.ts');
-const migration = read('../supabase/migrations/20261228013704_map_point_lights.sql');
+const migration = read('../supabase/migrations/20261228014339_map_point_lights.sql');
 
 test('luzes pontuais têm dados tipados e controles completos por mapa', () => {
   assert.match(types, /interface MapPointLight/);
