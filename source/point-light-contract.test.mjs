@@ -30,7 +30,8 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.equal((canvas.match(/this\.drawPointLights\(ctx\)/g) ?? []).length, 1);
   assert.match(canvas, /globalCompositeOperation='screen'/);
   assert.match(canvas, /intensity\)\/100\*\.52/);
-  assert.match(canvas, /mask\.globalCompositeOperation='source-over'/);\n  assert.doesNotMatch(canvas, /mask\.globalCompositeOperation='lighter'/);
+  assert.match(canvas, /mask\.globalCompositeOperation='source-over'/);
+  assert.doesNotMatch(canvas, /mask\.globalCompositeOperation='lighter'/);
   assert.match(canvas, /power\*\.07/);
   assert.match(canvas, /power\*\.025/);
   assert.match(canvas, /ctx\.arc\(x,y,r\*1\.3/);
@@ -49,7 +50,8 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.match(drawToken, /pointLights=\(this\.map\.pointLights\?\?\[\]\)/);
   assert.match(drawToken, /globalCompositeOperation='screen'/);
   assert.match(drawToken, /light\.intensity/);
-  assert.match(drawToken, /light\.intensity\)\)\/100;/);\n  assert.doesNotMatch(drawToken, /intensity\)\/100\*\.5/);
+  assert.match(drawToken, /light\.intensity\)\)\/100;/);
+  assert.doesNotMatch(drawToken, /intensity\)\/100\*\.5/);
   assert.match(patch, /requestAnimationFrame\(paint\)/);
   assert.match(patch, /addEventListener\('pointermove',onMove,true\)/);
   assert.match(patch, /addEventListener\('pointerup',onUp,true\)/);
