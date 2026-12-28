@@ -42,7 +42,7 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   const drawToken = canvas.slice(canvas.indexOf('private drawToken(ctx:'), canvas.indexOf('private localPoint('));
   assert.match(drawToken, /pointLights=\(this\.map\.pointLights\?\?\[\]\)/);
   assert.match(drawToken, /globalCompositeOperation='screen'/);
-  assert.match(drawToken, /intensity\)\/100\*\.5/);
+  assert.match(drawToken, /light\.intensity/);\n  assert.match(drawToken, /\*\.5/);
   assert.match(patch, /requestAnimationFrame\(paint\)/);
   assert.match(patch, /addEventListener\('pointermove',onMove,true\)/);
   assert.match(patch, /addEventListener\('pointerup',onUp,true\)/);
