@@ -12,7 +12,7 @@ edit('src/canvas.ts',s=>{
  s=once(s,'  setToken(token: TokenRecord): void {',`  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;signature:string}|null=null;
   getPointLightCell(clientX:number,clientY:number):{x:number;y:number}|null{
    const rect=this.element.getBoundingClientRect();if(!rect.width||!rect.height)return null;
-   const point={x:(clientX-rect.left)*this.element.width/rect.width,y:(clientY-rect.top)*this.element.height/rect.height};
+   const point={x:clientX-rect.left,y:clientY-rect.top};
    const world=screenToMap(point,this.camera),cell=Math.max(1,this.map.gridSize);
    const x=Math.floor((world.x-this.map.gridOffsetX)/cell),y=Math.floor((world.y-this.map.gridOffsetY)/cell);
    if(x<0||y<0||x>=Math.ceil(this.map.width/cell)||y>=Math.ceil(this.map.height/cell))return null;
