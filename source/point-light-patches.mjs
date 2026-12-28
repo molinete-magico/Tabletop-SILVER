@@ -10,6 +10,8 @@ edit('src/api.ts',s=>{
 });
 edit('src/canvas.ts',s=>{
  s=once(s,'  setToken(token: TokenRecord): void {',`  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;signature:string}|null=null;
+  private pointLightPreview:import('./types.js').MapPointLight|null=null;
+  setPointLightPreview(light:import('./types.js').MapPointLight|null):void{this.pointLightPreview=light;this.draw();}
   getPointLightCell(clientX:number,clientY:number):{x:number;y:number}|null{
    const rect=this.element.getBoundingClientRect();if(!rect.width||!rect.height)return null;
    const point={x:clientX-rect.left,y:clientY-rect.top};
@@ -18,7 +20,7 @@ edit('src/canvas.ts',s=>{
    if(x<0||y<0||x>=Math.ceil(this.map.width/cell)||y>=Math.ceil(this.map.height/cell))return null;
    return {x,y};
   }
-  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{this.map={...this.map,pointLights};this.pointLightBuffers=null;this.draw();}
+  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{this.map={...this.map,pointLights};this.pointLightPreview=null;this.pointLightBuffers=null;this.draw();}
   setToken(token: TokenRecord): void {`,'point light picker and cache');
  s=once(s,'    ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);\n    this.drawGrid(ctx);','    ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);\n    this.drawPointLights(ctx);\n    this.drawGrid(ctx);','map draw');
  const renderer=`  private drawPointLights(ctx:CanvasRenderingContext2D):void{
@@ -53,6 +55,13 @@ edit('src/canvas.ts',s=>{
   const core=ctx.createRadialGradient(x,y,0,x,y,r*.3);
   core.addColorStop(0,'rgba(255,255,235,'+(power*.28)+')');core.addColorStop(1,'rgba(255,255,235,0)');
   ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,r*.3,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+ const preview=this.pointLightPreview;
+ if(preview?.enabled&&preview.intensity>0&&/^#[0-9a-f]{6}$/i.test(preview.color)){
+  const cell=Math.max(1,this.map.gridSize),px=this.map.gridOffsetX+(preview.x+.5)*cell,py=this.map.gridOffsetY+(preview.y+.5)*cell,pr=Math.max(cell,Math.min(24,preview.radius)*cell),pv=parseInt(preview.color.slice(1),16),pa=Math.max(0,Math.min(100,preview.intensity))/100;
+  ctx.save();ctx.globalCompositeOperation='screen';const pg=ctx.createRadialGradient(px,py,0,px,py,pr*1.12);
+  pg.addColorStop(0,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.5)+')');pg.addColorStop(.35,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.28)+')');pg.addColorStop(1,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+',0)');
+  ctx.fillStyle=pg;ctx.beginPath();ctx.arc(px,py,pr*1.12,0,Math.PI*2);ctx.fill();ctx.restore();
  }
  }`;
  s=once(s,'  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {',renderer+'\n  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {','local ambient restoration and light glow');
