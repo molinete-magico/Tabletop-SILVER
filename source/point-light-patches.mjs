@@ -51,17 +51,15 @@ edit('src/canvas.ts',s=>{
   ctx.save();ctx.globalCompositeOperation='screen';
   const glow=ctx.createRadialGradient(x,y,0,x,y,r*1.3);
   glow.addColorStop(0,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(power*.18)+')');glow.addColorStop(.32,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(power*.09)+')');glow.addColorStop(1,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0)');
-  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r*1.12,0,Math.PI*2);ctx.fill();
-  const core=ctx.createRadialGradient(x,y,0,x,y,r*.3);
-  core.addColorStop(0,'rgba(255,255,235,'+(power*.08)+')');core.addColorStop(1,'rgba(255,255,235,0)');
-  ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,r*.3,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r*1.3,0,Math.PI*2);ctx.fill();
+  ctx.restore();
  }
  const preview=this.pointLightPreview;
  if(preview?.enabled&&preview.intensity>0&&/^#[0-9a-f]{6}$/i.test(preview.color)){
   const cell=Math.max(1,this.map.gridSize),px=this.map.gridOffsetX+(preview.x+.5)*cell,py=this.map.gridOffsetY+(preview.y+.5)*cell,pr=Math.max(cell,Math.min(24,preview.radius)*cell),pv=parseInt(preview.color.slice(1),16),pa=Math.max(0,Math.min(100,preview.intensity))/100;
   ctx.save();ctx.globalCompositeOperation='screen';const pg=ctx.createRadialGradient(px,py,0,px,py,pr*1.3);
   pg.addColorStop(0,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.2)+')');pg.addColorStop(.35,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.09)+')');pg.addColorStop(1,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+',0)');
-  ctx.fillStyle=pg;ctx.beginPath();ctx.arc(px,py,pr*1.12,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.fillStyle=pg;ctx.beginPath();ctx.arc(px,py,pr*1.3,0,Math.PI*2);ctx.fill();ctx.restore();
  }
  }`;
  s=once(s,'  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {',renderer+'\n  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {','local ambient restoration and light glow');
