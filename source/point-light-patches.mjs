@@ -56,7 +56,6 @@ edit('src/canvas.ts',s=>{
  }
  }`;
  s=once(s,'  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {',renderer+'\n  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {','local ambient restoration and light glow');
- s=once(s,'  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {',renderer,'gradient');
  return s;
 });
 edit('src/main.ts',s=>{
