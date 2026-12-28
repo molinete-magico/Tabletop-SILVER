@@ -25,4 +25,12 @@ try {
 } finally {
   rmSync(archive, { force: true });
 }
+const buildPath = resolve(root, 'scripts/build.mjs');
+let build = readFileSync(buildPath, 'utf8');
+const buildMarker = "execFileSync('node', ['source/multi-select-patches.mjs'], { cwd: root, stdio: 'inherit' });";
+if (!build.includes(buildMarker)) throw new Error('Build patch insertion point missing.');
+if (!build.includes("source/point-light-patches.mjs")) {
+  build = build.replace(buildMarker, buildMarker + "\nexecFileSync('node', ['source/point-light-patches.mjs'], { stdio: 'inherit' });\nexecFileSync(process.execPath, ['--test', 'source/point-light-contract.test.mjs'], { cwd: root, stdio: 'inherit' });");
+  writeFileSync(buildPath, build);
+}
 console.log(`Session overrides unpacked from ${parts.length} verified source parts.`);

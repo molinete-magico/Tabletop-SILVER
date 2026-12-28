@@ -49,7 +49,7 @@ test('API valida HEX e intensidade e devolve a iluminação do mapa', () => {
   assert.match(api, /fetch\('\/lighting-api\//);
   assert.match(edge, /group_sessions/);
   assert.match(edge, /share_token_hash/);
-  assert.match(edge, /lighting_intensity: intensity/);
+  assert.match(edge, /updates\.lighting_intensity = intensity/);
   assert.match(edge, /state\.changed/);
 });
 

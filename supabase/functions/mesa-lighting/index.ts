@@ -64,7 +64,7 @@ async function route(request: Request): Promise<Response> {
   const mapId = new URL(request.url).pathname.split('/').filter(Boolean).at(-1) ?? '';
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mapId)) return fail('Mapa não encontrado.', 404);
   const { data: map, error: mapError } = await admin.from('maps')
-    .select('id,session_id,realtime_topic,lighting_color,lighting_intensity')
+    .select('id,session_id,realtime_topic,lighting_color,lighting_intensity,point_lights,width,height,grid_size,grid_offset_x,grid_offset_y')
     .eq('id', mapId).maybeSingle();
   if (mapError) throw mapError;
   if (!map) return fail('Mapa não encontrado.', 404);
@@ -75,17 +75,43 @@ async function route(request: Request): Promise<Response> {
   }
   if (!authorized) return fail('Você não tem acesso a esta mesa.', 403, 'forbidden');
   if (request.method === 'GET') {
-    return json({ lightingColor: map.lighting_color ?? '#ffffff', lightingIntensity: Number(map.lighting_intensity ?? 0) });
+    return json({ lightingColor: map.lighting_color ?? '#ffffff', lightingIntensity: Number(map.lighting_intensity ?? 0), pointLights: Array.isArray(map.point_lights) ? map.point_lights : [] });
   }
 
   let input: Record<string, unknown>;
   try { input = await request.json(); } catch { return fail('Corpo da solicitação inválido.'); }
-  const color = typeof input.lightingColor === 'string' ? input.lightingColor.trim() : '';
-  const intensity = typeof input.lightingIntensity === 'number' ? input.lightingIntensity : Number(input.lightingIntensity);
-  if (!/^#[0-9a-f]{6}$/i.test(color) || !Number.isInteger(intensity) || intensity < 0 || intensity > 100) return fail('Confira a cor HEX e a intensidade da iluminação.');
+  const updates: Record<string, unknown> = {};
+  if (input.lightingColor !== undefined || input.lightingIntensity !== undefined) {
+    const color = typeof input.lightingColor === 'string' ? input.lightingColor.trim() : '';
+    const intensity = typeof input.lightingIntensity === 'number' ? input.lightingIntensity : Number(input.lightingIntensity);
+    if (!/^#[0-9a-f]{6}$/i.test(color) || !Number.isInteger(intensity) || intensity < 0 || intensity > 100) return fail('Confira a cor HEX e a intensidade da iluminação.');
+    updates.lighting_color = color.toLowerCase();
+    updates.lighting_intensity = intensity;
+  }
+  if (input.pointLights !== undefined) {
+    if (!Array.isArray(input.pointLights) || input.pointLights.length > 32) return fail('A lista de luzes pontuais é inválida.');
+    const pointLights: Array<Record<string, unknown>> = [];
+    const maxX = Math.max(0, Math.ceil((Number(map.width) - Number(map.grid_offset_x ?? 0)) / Math.max(1, Number(map.grid_size))) - 1);
+    const maxY = Math.max(0, Math.ceil((Number(map.height) - Number(map.grid_offset_y ?? 0)) / Math.max(1, Number(map.grid_size))) - 1);
+    for (const item of input.pointLights) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return fail('Uma das luzes pontuais é inválida.');
+      const light = item as Record<string, unknown>;
+      const x = Number(light.x), y = Number(light.y), radius = Number(light.radius), intensity = Number(light.intensity);
+      const id = typeof light.id === 'string' ? light.id : '';
+      const color = typeof light.color === 'string' ? light.color.trim() : '';
+      if (!/^[a-zA-Z0-9-]{1,64}$/.test(id) || !Number.isInteger(x) || x < 0 || x > maxX || !Number.isInteger(y) || y < 0 || y > maxY ||
+          !Number.isInteger(radius) || radius < 1 || radius > 24 || !/^#[0-9a-f]{6}$/i.test(color) ||
+          !Number.isInteger(intensity) || intensity < 0 || intensity > 100 || typeof light.enabled !== 'boolean') {
+        return fail('Confira posição, alcance, cor e força das luzes pontuais.');
+      }
+      pointLights.push({ id, x, y, radius, color: color.toLowerCase(), intensity, enabled: light.enabled });
+    }
+    updates.point_lights = pointLights;
+  }
+  if (Object.keys(updates).length === 0) return fail('Nenhuma alteração de iluminação foi informada.');
 
   const { data: updated, error: updateError } = await admin.from('maps')
-    .update({ lighting_color: color.toLowerCase(), lighting_intensity: intensity })
+    .update(updates)
     .eq('id', mapId).select('id').maybeSingle();
   if (updateError) throw updateError;
   if (!updated) return fail('Mapa não encontrado.', 404);
