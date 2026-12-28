@@ -19,19 +19,19 @@ edit('src/canvas.ts', source => {
   source = once(
     source,
     '  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;',
-    "  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;\\n  private pointLightsVisible = (() => { try { return localStorage.getItem('tabletop.pointLightsVisible') !== 'false'; } catch { return true; } })();",
+    "  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;\n  private pointLightsVisible = (() => { try { return localStorage.getItem('tabletop.pointLightsVisible') !== 'false'; } catch { return true; } })();",
     'device-local visibility state',
   );
   source = once(
     source,
     '  setPointLights(pointLights:import(\'./types.js\').MapPointLight[]):void{',
-    "  getPointLightsVisible():boolean{return this.pointLightsVisible;}\\n  setPointLightsVisible(visible:boolean):void{if(this.pointLightsVisible===visible)return;this.pointLightsVisible=visible;try{localStorage.setItem('tabletop.pointLightsVisible',String(visible));}catch{}this.drawStatic();this.draw();}\\n  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{",
+    "  getPointLightsVisible():boolean{return this.pointLightsVisible;}\n  setPointLightsVisible(visible:boolean):void{if(this.pointLightsVisible===visible)return;this.pointLightsVisible=visible;try{localStorage.setItem('tabletop.pointLightsVisible',String(visible));}catch{}this.drawStatic();this.draw();}\n  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{",
     'canvas visibility API',
   );
   source = once(
     source,
     '  private drawPointLights(ctx:CanvasRenderingContext2D):void{',
-    '  private drawPointLights(ctx:CanvasRenderingContext2D):void{\\n    if(!this.pointLightsVisible)return;',
+    '  private drawPointLights(ctx:CanvasRenderingContext2D):void{\n    if(!this.pointLightsVisible)return;',
     'skip map light composition when locally hidden',
   );
   source = once(
