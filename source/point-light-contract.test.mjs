@@ -34,6 +34,8 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.doesNotMatch(canvas, /mask\.globalCompositeOperation='lighter'/);
   assert.match(canvas, /power\*\.07/);
   assert.match(canvas, /power\*\.025/);
+  assert.match(canvas, /coreRadius=Math\.max\(2,r\*\.16\)/);
+  assert.match(canvas, /power\*\.13/);
   assert.match(canvas, /ctx\.arc\(x,y,r\*1\.3/);
   assert.doesNotMatch(canvas, /power\*\.42|power\*\.25/);
   assert.match(canvas, /pointLightBuffers/);
