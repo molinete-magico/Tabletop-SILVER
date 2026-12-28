@@ -36,8 +36,8 @@ edit('src/canvas.ts',s=>{
   mask.clearRect(0,0,width,height);mask.globalCompositeOperation='lighter';
   const cell=Math.max(1,this.map.gridSize);
   for(const light of lights){
-   const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),alpha=Math.max(0,Math.min(100,light.intensity))/100,g=mask.createRadialGradient(x,y,0,x,y,r);
-   g.addColorStop(0,'rgba(255,255,255,'+alpha+')');g.addColorStop(.68,'rgba(255,255,255,'+(alpha*.78)+')');g.addColorStop(1,'rgba(255,255,255,0)');
+   const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),alpha=Math.max(0,Math.min(100,light.intensity))/100*.52,g=mask.createRadialGradient(x,y,0,x,y,r);
+   g.addColorStop(0,'rgba(255,255,255,'+alpha+')');g.addColorStop(.68,'rgba(255,255,255,'+(alpha*.68)+')');g.addColorStop(1,'rgba(255,255,255,0)');
    mask.fillStyle=g;mask.beginPath();mask.arc(x,y,r,0,Math.PI*2);mask.fill();
   }
   restored.clearRect(0,0,width,height);restored.globalCompositeOperation='source-over';restored.drawImage(this.mapImage,0,0,width,height);
@@ -49,18 +49,18 @@ edit('src/canvas.ts',s=>{
  for(const light of lights){
   const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),v=parseInt(light.color.slice(1),16),rgb=[v>>16&255,v>>8&255,v&255],power=Math.max(0,Math.min(100,light.intensity))/100;
   ctx.save();ctx.globalCompositeOperation='screen';
-  const glow=ctx.createRadialGradient(x,y,0,x,y,r*1.12);
-  glow.addColorStop(0,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(power*.42)+')');glow.addColorStop(.32,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(power*.25)+')');glow.addColorStop(1,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0)');
+  const glow=ctx.createRadialGradient(x,y,0,x,y,r*1.3);
+  glow.addColorStop(0,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(power*.18)+')');glow.addColorStop(.32,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(power*.09)+')');glow.addColorStop(1,'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+',0)');
   ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r*1.12,0,Math.PI*2);ctx.fill();
   const core=ctx.createRadialGradient(x,y,0,x,y,r*.3);
-  core.addColorStop(0,'rgba(255,255,235,'+(power*.28)+')');core.addColorStop(1,'rgba(255,255,235,0)');
+  core.addColorStop(0,'rgba(255,255,235,'+(power*.08)+')');core.addColorStop(1,'rgba(255,255,235,0)');
   ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,r*.3,0,Math.PI*2);ctx.fill();ctx.restore();
  }
  const preview=this.pointLightPreview;
  if(preview?.enabled&&preview.intensity>0&&/^#[0-9a-f]{6}$/i.test(preview.color)){
   const cell=Math.max(1,this.map.gridSize),px=this.map.gridOffsetX+(preview.x+.5)*cell,py=this.map.gridOffsetY+(preview.y+.5)*cell,pr=Math.max(cell,Math.min(24,preview.radius)*cell),pv=parseInt(preview.color.slice(1),16),pa=Math.max(0,Math.min(100,preview.intensity))/100;
-  ctx.save();ctx.globalCompositeOperation='screen';const pg=ctx.createRadialGradient(px,py,0,px,py,pr*1.12);
-  pg.addColorStop(0,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.5)+')');pg.addColorStop(.35,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.28)+')');pg.addColorStop(1,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+',0)');
+  ctx.save();ctx.globalCompositeOperation='screen';const pg=ctx.createRadialGradient(px,py,0,px,py,pr*1.3);
+  pg.addColorStop(0,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.2)+')');pg.addColorStop(.35,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+','+(pa*.09)+')');pg.addColorStop(1,'rgba('+((pv>>16)&255)+','+((pv>>8)&255)+','+(pv&255)+',0)');
   ctx.fillStyle=pg;ctx.beginPath();ctx.arc(px,py,pr*1.12,0,Math.PI*2);ctx.fill();ctx.restore();
  }
  }`;
@@ -69,7 +69,7 @@ edit('src/canvas.ts',s=>{
  const clipAt=s.indexOf('ctx.clip()',tokenStart);
  const restoreAt=s.indexOf('ctx.restore();',clipAt);
  if(tokenStart<0||clipAt<0||restoreAt<0)throw new Error('Token lighting insertion point missing');
- const tokenGlow="    const pointLights=(this.map.pointLights??[]).filter(light=>light.enabled&&light.intensity>0&&/^#[0-9a-f]{6}$/i.test(light.color));\n    if(pointLights.length){\n      const cell=Math.max(1,this.map.gridSize);\n      ctx.globalCompositeOperation='screen';\n      for(const light of pointLights){\n        const lx=this.map.gridOffsetX+(light.x+.5)*cell,ly=this.map.gridOffsetY+(light.y+.5)*cell;\n        const reach=Math.max(cell,Math.min(24,light.radius)*cell),power=Math.max(0,Math.min(100,light.intensity))/100*.5;\n        const dx=centerX-lx,dy=centerY-ly;if(dx*dx+dy*dy>(reach+radius)*(reach+radius))continue;\n        const value=parseInt(light.color.slice(1),16),red=(value>>16)&255,green=(value>>8)&255,blue=value&255;\n        const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,reach);\n        glow.addColorStop(0,'rgba('+red+','+green+','+blue+',0.72)');\n        glow.addColorStop(.42,'rgba('+red+','+green+','+blue+',0.28)');\n        glow.addColorStop(1,'rgba('+red+','+green+','+blue+',0)');\n        ctx.globalAlpha=power;\n        ctx.fillStyle=glow;\n        ctx.fillRect(centerX-radius,centerY-radius,radius*2,radius*2);\n      }\n    }";
+ const tokenGlow="    const pointLights=(this.map.pointLights??[]).filter(light=>light.enabled&&light.intensity>0&&/^#[0-9a-f]{6}$/i.test(light.color));\n    if(pointLights.length){\n      const cell=Math.max(1,this.map.gridSize);\n      ctx.globalCompositeOperation='screen';\n      for(const light of pointLights){\n        const lx=this.map.gridOffsetX+(light.x+.5)*cell,ly=this.map.gridOffsetY+(light.y+.5)*cell;\n        const reach=Math.max(cell,Math.min(24,light.radius)*cell),power=Math.max(0,Math.min(100,light.intensity))/100*.5;\n        const dx=centerX-lx,dy=centerY-ly;if(dx*dx+dy*dy>(reach+radius)*(reach+radius))continue;\n        const value=parseInt(light.color.slice(1),16),red=(value>>16)&255,green=(value>>8)&255,blue=value&255;\n        const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,reach);\n        glow.addColorStop(0,'rgba('+red+','+green+','+blue+',0.34)');\n        glow.addColorStop(.42,'rgba('+red+','+green+','+blue+',0.12)');\n        glow.addColorStop(1,'rgba('+red+','+green+','+blue+',0)');\n        ctx.globalAlpha=power;\n        ctx.fillStyle=glow;\n        ctx.fillRect(centerX-radius,centerY-radius,radius*2,radius*2);\n      }\n    }";
  s=s.slice(0,restoreAt)+tokenGlow+'\n'+s.slice(restoreAt);
  return s;
 });
