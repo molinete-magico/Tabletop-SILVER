@@ -19,19 +19,19 @@ edit('src/canvas.ts', source => {
   source = once(
     source,
     '  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;',
-    "  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;\n  private pointLightsVisible = (() => { try { return localStorage.getItem('tabletop.pointLightsVisible') !== 'false'; } catch { return true; } })();",
+    "  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;\\n  private pointLightsVisible = (() => { try { return localStorage.getItem('tabletop.pointLightsVisible') !== 'false'; } catch { return true; } })();",
     'device-local visibility state',
   );
   source = once(
     source,
     '  setPointLights(pointLights:import(\'./types.js\').MapPointLight[]):void{',
-    "  getPointLightsVisible():boolean{return this.pointLightsVisible;}\n  setPointLightsVisible(visible:boolean):void{if(this.pointLightsVisible===visible)return;this.pointLightsVisible=visible;try{localStorage.setItem('tabletop.pointLightsVisible',String(visible));}catch{}this.drawStatic();this.draw();}\n  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{",
+    "  getPointLightsVisible():boolean{return this.pointLightsVisible;}\\n  setPointLightsVisible(visible:boolean):void{if(this.pointLightsVisible===visible)return;this.pointLightsVisible=visible;try{localStorage.setItem('tabletop.pointLightsVisible',String(visible));}catch{}this.drawStatic();this.draw();}\\n  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{",
     'canvas visibility API',
   );
   source = once(
     source,
     '  private drawPointLights(ctx:CanvasRenderingContext2D):void{',
-    '  private drawPointLights(ctx:CanvasRenderingContext2D):void{\n    if(!this.pointLightsVisible)return;',
+    '  private drawPointLights(ctx:CanvasRenderingContext2D):void{\\n    if(!this.pointLightsVisible)return;',
     'skip map light composition when locally hidden',
   );
   source = once(
@@ -40,18 +40,23 @@ edit('src/canvas.ts', source => {
     '    if(this.pointLightsVisible&&tokenLights){',
     'skip token illumination when locally hidden',
   );
+  source = once(
+    source,
+    '    const intensity = Math.max(0, Math.min(100, Number(this.map.lightingIntensity ?? 0)));',
+    '    const intensity = this.pointLightsVisible ? Math.max(0, Math.min(100, Number(this.map.lightingIntensity ?? 0))) : 0;',
+    'skip ambient map lighting when locally hidden',
+  );
   return source;
 });
 
 edit('src/main.ts', source => source + `
 
-// Tablet-only, device-local switch. Hiding lights here never changes the shared map data.
+// Device-local lighting switch. It affects only this Canvas instance and never writes map data.
 function syncTabletPointLightToggle(): void {
   const canvas = document.querySelector('#tabletop canvas');
   let button = document.querySelector<HTMLButtonElement>('[data-tablet-point-light-toggle]');
-  const isTablet = window.matchMedia('(min-width: 600px) and (pointer: coarse)').matches
-    || (navigator.maxTouchPoints > 0 && window.innerWidth >= 600);
-  if (!canvas || !isTablet) {
+  const isTouchClient = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  if (!canvas || !isTouchClient) {
     button?.remove();
     return;
   }
@@ -70,8 +75,11 @@ function syncTabletPointLightToggle(): void {
     document.body.append(button);
   }
   const visible = mapCanvas?.getPointLightsVisible() ?? true;
-  button.textContent = visible ? 'Ocultar luzes' : 'Mostrar luzes';
-  button.setAttribute('aria-label', visible ? 'Ocultar luzes neste tablet' : 'Mostrar luzes neste tablet');
+  const label = visible ? 'Desligar iluminação' : 'Ligar iluminação';
+  // Avoid replacing the text node on every observer callback: that caused an infinite
+  // MutationObserver loop and left the mobile interface stuck loading.
+  if (button.textContent !== label) button.textContent = label;
+  button.setAttribute('aria-label', visible ? 'Desligar iluminação apenas neste dispositivo' : 'Ligar iluminação apenas neste dispositivo');
   button.setAttribute('aria-pressed', String(visible));
 }
 const tabletPointLightToggleObserver = new MutationObserver(syncTabletPointLightToggle);
@@ -80,4 +88,4 @@ window.addEventListener('resize', syncTabletPointLightToggle);
 window.addEventListener('orientationchange', syncTabletPointLightToggle);
 syncTabletPointLightToggle();
 `);
-console.log('Tablet-local point-light visibility toggle applied.');
+console.log('Device-local complete lighting toggle applied.');
