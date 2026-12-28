@@ -88,3 +88,17 @@ test('sincronização realtime não substitui uma iluminação ainda em edição
   assert.match(patch, /preserve active lighting draft across realtime deltas/);
   assert.match(patch, /preserve active lighting draft across map events/);
 });
+
+
+test('tokens recebem metade da intensidade da iluminação dentro do recorte circular', () => {
+  const canvas = read('.mesa-source/src/canvas.ts');
+  const drawToken = canvas.slice(canvas.indexOf('private drawToken(ctx:'), canvas.indexOf('private localPoint('));
+  const clip = drawToken.indexOf('ctx.clip()');
+  const tint = drawToken.indexOf("ctx.globalCompositeOperation = 'multiply'");
+  const restore = drawToken.indexOf('ctx.restore();', clip);
+  const outline = drawToken.indexOf('ctx.strokeStyle = this.selectedIds', restore);
+  assert.ok(clip >= 0 && tint > clip && restore > tint && outline > restore,
+    'a luz deve ser aplicada somente dentro da máscara do token, antes do contorno');
+  assert.match(drawToken, /ctx\.globalAlpha = intensity \/ 100 \* 0\.72 \* 0\.5/,
+    'tokens devem receber exatamente metade da força usada no mapa');
+});
