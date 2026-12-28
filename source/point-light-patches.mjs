@@ -9,9 +9,9 @@ edit('src/api.ts',s=>{
  return once(s,"export async function getShareState(token: string): Promise<SessionState> {\n  return request<SessionState>(`share/\u0024{encodeURIComponent(token)}/state`);\n}","export async function getShareState(token: string): Promise<SessionState> {\n  const state = await request<SessionState>(`share/\u0024{encodeURIComponent(token)}/state`);\n  const lighting = await requestLighting<{ lightingColor:string; lightingIntensity:number; pointLights?:import('./types.js').MapPointLight[] }>('maps/'+encodeURIComponent(state.snapshot.map.id));\n  return { ...state, snapshot:{ ...state.snapshot, map:{ ...state.snapshot.map, ...lighting } } };\n}",'hydrate shared session');
 });
 edit('src/canvas.ts',s=>{
- s=once(s,'  setToken(token: TokenRecord): void {',`  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;signature:string}|null=null;
+ s=once(s,'  setToken(token: TokenRecord): void {',`  private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;
   private pointLightPreview:import('./types.js').MapPointLight|null=null;
-  setPointLightPreview(light:import('./types.js').MapPointLight|null):void{this.pointLightPreview=light;this.draw();}
+  setPointLightPreview(light:import('./types.js').MapPointLight|null):void{this.pointLightPreview=light;this.drawStatic();this.draw();}
   getPointLightCell(clientX:number,clientY:number):{x:number;y:number}|null{
    const rect=this.element.getBoundingClientRect();if(!rect.width||!rect.height)return null;
    const point={x:clientX-rect.left,y:clientY-rect.top};
@@ -20,7 +20,7 @@ edit('src/canvas.ts',s=>{
    if(x<0||y<0||x>=Math.ceil(this.map.width/cell)||y>=Math.ceil(this.map.height/cell))return null;
    return {x,y};
   }
-  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{this.map={...this.map,pointLights};this.pointLightPreview=null;this.pointLightBuffers=null;this.draw();}
+  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{this.map={...this.map,pointLights};this.pointLightPreview=null;this.pointLightBuffers=null;this.drawStatic();this.draw();}
   setToken(token: TokenRecord): void {`,'point light picker and cache');
  s=once(s,'    ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);\n    this.drawGrid(ctx);','    ctx.save(); ctx.translate(this.camera.x,this.camera.y); ctx.scale(this.camera.scale,this.camera.scale);\n    this.drawPointLights(ctx);\n    this.drawGrid(ctx);','map draw');
  const renderer=`  private drawPointLights(ctx:CanvasRenderingContext2D):void{
@@ -28,10 +28,10 @@ edit('src/canvas.ts',s=>{
  if(!lights.length)return;
  const width=this.map.width,height=this.map.height;if(!width||!height)return;
  const signature=JSON.stringify([width,height,this.map.imagePath,this.map.gridSize,this.map.gridOffsetX,this.map.gridOffsetY,lights]);
- if(!this.pointLightBuffers)this.pointLightBuffers={mask:document.createElement('canvas'),restored:document.createElement('canvas'),signature:''};
+ if(!this.pointLightBuffers)this.pointLightBuffers={mask:document.createElement('canvas'),restored:document.createElement('canvas'),tokens:document.createElement('canvas'),signature:''};
  const buffers=this.pointLightBuffers;
  if(buffers.signature!==signature||buffers.mask.width!==width||buffers.mask.height!==height){
-  buffers.mask.width=width;buffers.mask.height=height;buffers.restored.width=width;buffers.restored.height=height;
+  buffers.mask.width=width;buffers.mask.height=height;buffers.restored.width=width;buffers.restored.height=height;buffers.tokens.width=width;buffers.tokens.height=height;
   const mask=buffers.mask.getContext('2d'),restored=buffers.restored.getContext('2d');if(!mask||!restored)return;
   mask.clearRect(0,0,width,height);mask.globalCompositeOperation='source-over';
   const cell=Math.max(1,this.map.gridSize);
@@ -57,7 +57,7 @@ edit('src/canvas.ts',s=>{
   ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,coreRadius,0,Math.PI*2);ctx.fill();
   ctx.restore();
  }
- const preview=this.pointLightPreview;
+ const tokenCtx=buffers.tokens.getContext('2d');\n if(tokenCtx){\n  tokenCtx.clearRect(0,0,width,height);tokenCtx.globalCompositeOperation='screen';\n  for(const light of lights){\n   const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),power=Math.max(0,Math.min(100,light.intensity))/100,v=parseInt(light.color.slice(1),16),red=(v>>16)&255,green=(v>>8)&255,blue=v&255;\n   tokenCtx.globalAlpha=power;const glow=tokenCtx.createRadialGradient(x,y,0,x,y,r);\n   glow.addColorStop(0,'rgba('+red+','+green+','+blue+',0.34)');glow.addColorStop(.42,'rgba('+red+','+green+','+blue+',0.12)');glow.addColorStop(1,'rgba('+red+','+green+','+blue+',0)');\n   tokenCtx.fillStyle=glow;tokenCtx.fillRect(x-r,y-r,r*2,r*2);\n  }\n  tokenCtx.globalAlpha=1;\n }\n const preview=this.pointLightPreview;
  if(preview?.enabled&&preview.intensity>0&&/^#[0-9a-f]{6}$/i.test(preview.color)){
   const cell=Math.max(1,this.map.gridSize),px=this.map.gridOffsetX+(preview.x+.5)*cell,py=this.map.gridOffsetY+(preview.y+.5)*cell,pr=Math.max(cell,Math.min(24,preview.radius)*cell),pv=parseInt(preview.color.slice(1),16),pa=Math.max(0,Math.min(100,preview.intensity))/100;
   ctx.save();ctx.globalCompositeOperation='screen';const pg=ctx.createRadialGradient(px,py,0,px,py,pr*1.3);
@@ -73,7 +73,7 @@ edit('src/canvas.ts',s=>{
  const clipAt=s.indexOf('ctx.clip()',tokenStart);
  const restoreAt=s.indexOf('ctx.restore();',clipAt);
  if(tokenStart<0||clipAt<0||restoreAt<0)throw new Error('Token lighting insertion point missing');
- const tokenGlow="    const pointLights=(this.map.pointLights??[]).filter(light=>light.enabled&&light.intensity>0&&/^#[0-9a-f]{6}$/i.test(light.color));\n    if(pointLights.length){\n      const cell=Math.max(1,this.map.gridSize);\n      ctx.globalCompositeOperation='screen';\n      for(const light of pointLights){\n        const lx=this.map.gridOffsetX+(light.x+.5)*cell,ly=this.map.gridOffsetY+(light.y+.5)*cell;\n        const reach=Math.max(cell,Math.min(24,light.radius)*cell),power=Math.max(0,Math.min(100,light.intensity))/100;\n        const dx=centerX-lx,dy=centerY-ly;if(dx*dx+dy*dy>(reach+radius)*(reach+radius))continue;\n        const value=parseInt(light.color.slice(1),16),red=(value>>16)&255,green=(value>>8)&255,blue=value&255;\n        const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,reach);\n        glow.addColorStop(0,'rgba('+red+','+green+','+blue+',0.34)');\n        glow.addColorStop(.42,'rgba('+red+','+green+','+blue+',0.12)');\n        glow.addColorStop(1,'rgba('+red+','+green+','+blue+',0)');\n        ctx.globalAlpha=power;\n        ctx.fillStyle=glow;\n        ctx.fillRect(centerX-radius,centerY-radius,radius*2,radius*2);\n      }\n    }";
+ const tokenGlow="    const tokenLights=this.pointLightBuffers?.tokens;\n    if(tokenLights){\n      const left=centerX-radius,top=centerY-radius,size=radius*2;\n      ctx.drawImage(tokenLights,left,top,size,size,left,top,size,size);\n    }";
  s=s.slice(0,restoreAt)+tokenGlow+'\n'+s.slice(restoreAt);
  return s;
 });
