@@ -28,3 +28,8 @@ test('production prebuild runs the local toggle patch after point-light renderin
   assert.ok(unpack.includes('source/tablet-point-light-toggle-patches.mjs'));
   assert.ok(unpack.includes('source/tablet-point-light-toggle-regression.test.mjs'));
 });
+
+test('button label is not rewritten when unchanged, so its observer cannot retrigger itself forever', () => {
+  assert.ok(patch.includes('if (button.textContent !== label) button.textContent = label;'));
+  assert.doesNotMatch(patch, /button\.textContent = visible \?/);
+});
