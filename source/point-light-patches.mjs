@@ -76,12 +76,20 @@ let pointLightPlacementCleanup:(()=>void)|null=null;
 function startPointLightPlacement(id:string):void{
  if(pointLightPlacementCleanup){pointLightPlacementCleanup();pointLightPlacementCleanup=null;}
  const canvas=document.querySelector<HTMLCanvasElement>('#tabletop canvas');
- if(!canvas||!mapCanvas){toast('Não foi possível selecionar o mapa.');return;}
- canvas.classList.add('placing-point-light');toast('Clique no mapa para posicionar a luz. Esc cancela.');
- const cleanup=()=>{canvas.removeEventListener('click',onClick);window.removeEventListener('keydown',onKey);canvas.classList.remove('placing-point-light');if(pointLightPlacementCleanup===cleanup)pointLightPlacementCleanup=null;};
- const onClick=(event:MouseEvent)=>{const point=mapCanvas?.getPointLightCell(event.clientX,event.clientY);if(!point){toast('Escolha um ponto dentro do mapa.');return;}if(!activeMap)return;setPointLights((activeMap.pointLights??[]).map(light=>light.id===id?{...light,...point}:light));refreshPointLightsEditor();cleanup();toast('Luz posicionada.');};
- const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape'){cleanup();toast('Posicionamento cancelado.');}};
- canvas.addEventListener('click',onClick);window.addEventListener('keydown',onKey);pointLightPlacementCleanup=cleanup;
+ if(!canvas||!mapCanvas||!activeMap){toast('Não foi possível selecionar o mapa.');return;}
+ const original=(activeMap.pointLights??[]).find(light=>light.id===id);if(!original)return;
+ let pointerId:number|null=null,pending:{x:number;y:number}|null=null,frame=0;
+ canvas.classList.add('placing-point-light');toast('Arraste a luz até o ponto desejado. Esc cancela.');
+ const cleanup=()=>{if(frame)cancelAnimationFrame(frame);canvas.removeEventListener('pointerdown',onDown,true);canvas.removeEventListener('pointermove',onMove,true);canvas.removeEventListener('pointerup',onUp,true);canvas.removeEventListener('pointercancel',onCancel,true);window.removeEventListener('keydown',onKey);canvas.classList.remove('placing-point-light');if(pointLightPlacementCleanup===cleanup)pointLightPlacementCleanup=null;};
+ const paint=()=>{frame=0;if(!pending||!mapCanvas)return;mapCanvas.setPointLightPreview({...original,...pending});};
+ const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
+ const pointAt=(event:PointerEvent)=>mapCanvas?.getPointLightCell(event.clientX,event.clientY)??null;
+ const onDown=(event:PointerEvent)=>{const point=pointAt(event);if(!point)return;event.preventDefault();event.stopImmediatePropagation();pointerId=event.pointerId;pending=point;try{canvas.setPointerCapture(pointerId);}catch{}schedule();};
+ const onMove=(event:PointerEvent)=>{if(pointerId!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const point=pointAt(event);if(point){pending=point;schedule();}};
+ const onUp=(event:PointerEvent)=>{if(pointerId!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();const point=pointAt(event);if(point)pending=point;if(frame){cancelAnimationFrame(frame);frame=0;}if(pending&&activeMap){const updated=(activeMap.pointLights??[]).map(light=>light.id===id?{...light,...pending}:light);cleanup();setPointLights(updated,true);refreshPointLightsEditor();toast('Luz posicionada.');}else{cleanup();mapCanvas?.setPointLightPreview(null);}};
+ const onCancel=(event:PointerEvent)=>{if(pointerId!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();pointerId=null;pending=null;cleanup();mapCanvas?.setPointLightPreview(null);toast('Posicionamento cancelado.');};
+ const onKey=(event:KeyboardEvent)=>{if(event.key==='Escape'){cleanup();mapCanvas?.setPointLightPreview(null);toast('Posicionamento cancelado.');}};
+ canvas.addEventListener('pointerdown',onDown,true);canvas.addEventListener('pointermove',onMove,true);canvas.addEventListener('pointerup',onUp,true);canvas.addEventListener('pointercancel',onCancel,true);window.addEventListener('keydown',onKey);pointLightPlacementCleanup=cleanup;
 }
 function addPointLight():void{if(!activeMap)return;const lights=activeMap.pointLights??[];if(lights.length>=32){toast('Limite de 32 luzes por mapa.');return;}const cell=Math.max(1,activeMap.gridSize),light={id:crypto.randomUUID(),x:Math.max(0,Math.floor((activeMap.width/2-activeMap.gridOffsetX)/cell)),y:Math.max(0,Math.floor((activeMap.height/2-activeMap.gridOffsetY)/cell)),radius:5,color:'#f4c46b',intensity:100,enabled:true};setPointLights([...lights,light]);refreshPointLightsEditor();startPointLightPlacement(light.id);}\n\nfunction closeLightingPanel(): void {`;
  s=once(s,'function closeLightingPanel(): void {',editor,'editor');
