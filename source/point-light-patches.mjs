@@ -26,7 +26,7 @@ edit('src/canvas.ts',s=>{
  const renderer=`  private drawPointLights(ctx:CanvasRenderingContext2D):void{
  const lights=(this.map.pointLights??[]).filter(light=>light.enabled&&light.intensity>0&&/^#[0-9a-f]{6}$/i.test(light.color));
  if(!lights.length)return;
- const width=this.staticElement.width,height=this.staticElement.height;if(!width||!height)return;
+ const width=this.map.width,height=this.map.height;if(!width||!height)return;
  const signature=JSON.stringify([width,height,this.map.imagePath,this.map.gridSize,this.map.gridOffsetX,this.map.gridOffsetY,lights]);
  if(!this.pointLightBuffers)this.pointLightBuffers={mask:document.createElement('canvas'),restored:document.createElement('canvas'),signature:''};
  const buffers=this.pointLightBuffers;
@@ -40,7 +40,7 @@ edit('src/canvas.ts',s=>{
    g.addColorStop(0,'rgba(255,255,255,'+alpha+')');g.addColorStop(.68,'rgba(255,255,255,'+(alpha*.78)+')');g.addColorStop(1,'rgba(255,255,255,0)');
    mask.fillStyle=g;mask.beginPath();mask.arc(x,y,r,0,Math.PI*2);mask.fill();
   }
-  restored.clearRect(0,0,width,height);restored.globalCompositeOperation='source-over';restored.drawImage(this.staticElement,0,0,width,height);
+  restored.clearRect(0,0,width,height);restored.globalCompositeOperation='source-over';restored.drawImage(this.mapImage,0,0,width,height);
   restored.globalCompositeOperation='destination-in';restored.drawImage(buffers.mask,0,0);buffers.signature=signature;
  }
  // Restore original map pixels only inside the combined soft mask, cancelling ambient darkness locally.
@@ -65,6 +65,12 @@ edit('src/canvas.ts',s=>{
  }
  }`;
  s=once(s,'  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {',renderer+'\n  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {','local ambient restoration and light glow');
+ const tokenStart=s.indexOf('  private drawToken(ctx: CanvasRenderingContext2D, token: TokenRecord): void {');
+ const clipAt=s.indexOf('ctx.clip()',tokenStart);
+ const restoreAt=s.indexOf('ctx.restore();',clipAt);
+ if(tokenStart<0||clipAt<0||restoreAt<0)throw new Error('Token lighting insertion point missing');
+ const tokenGlow="    const pointLights=(this.map.pointLights??[]).filter(light=>light.enabled&&light.intensity>0&&/^#[0-9a-f]{6}$/i.test(light.color));\n    if(pointLights.length){\n      const cell=Math.max(1,this.map.gridSize);\n      ctx.globalCompositeOperation='screen';\n      for(const light of pointLights){\n        const lx=this.map.gridOffsetX+(light.x+.5)*cell,ly=this.map.gridOffsetY+(light.y+.5)*cell;\n        const reach=Math.max(cell,Math.min(24,light.radius)*cell),power=Math.max(0,Math.min(100,light.intensity))/100*.5;\n        const value=parseInt(light.color.slice(1),16),red=(value>>16)&255,green=(value>>8)&255,blue=value&255;\n        const glow=ctx.createRadialGradient(lx,ly,0,lx,ly,reach);\n        glow.addColorStop(0,'rgba('+red+','+green+','+blue+',0.72)');\n        glow.addColorStop(.42,'rgba('+red+','+green+','+blue+',0.28)');\n        glow.addColorStop(1,'rgba('+red+','+green+','+blue+',0)');\n        ctx.globalAlpha=power;\n        ctx.fillStyle=glow;\n        ctx.fillRect(centerX-radius,centerY-radius,radius*2,radius*2);\n      }\n    }";
+ s=s.slice(0,restoreAt)+tokenGlow+'\n'+s.slice(restoreAt);
  return s;
 });
 edit('src/main.ts',s=>{
