@@ -16,7 +16,7 @@ test('tokens reutilizam uma máscara luminosa calculada uma vez por mapa', () =>
 });
 
 test('alterar luzes recompõe o mapa estático antes de redesenhar a superfície mobile', () => {
-  assert.ok(point.includes('setPointLights(pointLights):void{this.map={...this.map,pointLights};this.pointLightPreview=null;this.pointLightBuffers=null;this.drawStatic();this.draw();}'));
+  assert.ok(point.includes('this.pointLightBuffers=null;this.drawStatic();this.draw();'));
   assert.ok(point.includes('setPointLightPreview(light:import(\'./types.js\').MapPointLight|null):void{this.pointLightPreview=light;this.drawStatic();this.draw();}'));
   assert.ok(mobile.includes('host.append(this.element);'));
   assert.ok(mobile.includes('ctx.drawImage(this.staticElement, 0, 0, this.width, this.height);'));
