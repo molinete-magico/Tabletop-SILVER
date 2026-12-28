@@ -31,6 +31,8 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.match(canvas, /pointLightBuffers/);
   assert.match(canvas, /destination-in/);
   assert.match(canvas, /getPointLightCell/);
+  assert.match(canvas, /const point=\{x:clientX-rect\.left,y:clientY-rect\.top\}/);
+  assert.doesNotMatch(canvas, /clientX-rect\.left\)\*this\.element\.width/);
   assert.match(canvas, /setPointLights\(/);
 });
 
