@@ -33,10 +33,4 @@ if (!build.includes("source/point-light-patches.mjs")) {
   build = build.replace(buildMarker, buildMarker + "\nexecFileSync('node', ['source/point-light-patches.mjs'], { stdio: 'inherit' });\nexecFileSync(process.execPath, ['--test', 'source/point-light-contract.test.mjs'], { cwd: root, stdio: 'inherit' });");
   writeFileSync(buildPath, build);
 }
-const pointLightMarker = "execFileSync('node', ['source/point-light-patches.mjs'], { stdio: 'inherit' });";
-if (!build.includes(pointLightMarker)) throw new Error('Point-light patch insertion point missing.');
-if (!build.includes('source/point-light-cache-patches.mjs')) {
-  build = build.replace(pointLightMarker, pointLightMarker + "\nexecFileSync('node', ['source/point-light-cache-patches.mjs'], { stdio: 'inherit' });\nexecFileSync(process.execPath, ['--test', 'source/point-light-cache-regression.test.mjs'], { cwd: root, stdio: 'inherit' });");
-  writeFileSync(buildPath, build);
-}
 console.log(`Session overrides unpacked from ${parts.length} verified source parts.`);
