@@ -6,7 +6,7 @@ const patch = readFileSync(new URL('./point-light-cache-patches.mjs', import.met
 const unpack = readFileSync(new URL('../scripts/unpack-session-overrides.mjs', import.meta.url), 'utf8');
 
 test('map glow and token illumination are rasterized into reusable per-map buffers', () => {
-  assert.ok(patch.includes('glow:HTMLCanvasElement'));
+  assert.ok(patch.includes("const buffersAfter = 'private pointLightBuffers:{glow:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;'"));
   assert.ok(patch.includes("glow:document.createElement('canvas')"));
   assert.ok(patch.includes('glowCtx.createRadialGradient'));
   assert.ok(patch.includes('tokenCtx.createRadialGradient'));
@@ -14,7 +14,6 @@ test('map glow and token illumination are rasterized into reusable per-map buffe
   assert.ok(patch.includes('ctx.drawImage(buffers.glow,0,0,width,height)'));
   assert.ok(patch.includes('ctx.drawImage(buffers.restored,0,0,width,height)'));
   assert.ok(patch.includes('if(!lights.length){this.pointLightBuffers=null;return;}'));
-  assert.ok(!patch.includes('mask:HTMLCanvasElement'));
 });
 
 test('pan, zoom and token frames only composite cached lighting layers', () => {
