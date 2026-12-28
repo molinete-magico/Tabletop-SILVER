@@ -34,6 +34,14 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.match(canvas, /const point=\{x:clientX-rect\.left,y:clientY-rect\.top\}/);
   assert.doesNotMatch(canvas, /clientX-rect\.left\)\*this\.element\.width/);
   assert.match(canvas, /setPointLights\(/);
+  assert.match(canvas, /setPointLightPreview/);
+  assert.match(canvas, /pointLightPreview/);
+  assert.match(main, /requestAnimationFrame\(paint\)/);
+  assert.match(main, /addEventListener\('pointermove',onMove,true\)/);
+  assert.match(main, /addEventListener\('pointerup',onUp,true\)/);
+  assert.match(main, /setPointLights\(updated,true\)/);
+  assert.match(main, /setPointLightPreview\(\{\.\.\.original,\.\.\.pending\}\)/);
+  assert.match(main, /if\(!persist\)return/);
 });
 
 test('luzes são persistidas e transmitidas por eventos realtime', () => {
