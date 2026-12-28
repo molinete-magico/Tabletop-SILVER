@@ -51,12 +51,11 @@ edit('src/canvas.ts', source => {
 
 edit('src/main.ts', source => source + `
 
-// Device-local lighting switch. It affects only this Canvas instance and never writes map data.
+// Device-local lighting switch, available on every device. Never writes shared map data.
 function syncTabletPointLightToggle(): void {
   const canvas = document.querySelector('#tabletop canvas');
   let button = document.querySelector<HTMLButtonElement>('[data-tablet-point-light-toggle]');
-  const isTouchClient = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-  if (!canvas || !isTouchClient) {
+  if (!canvas) {
     button?.remove();
     return;
   }
@@ -64,7 +63,7 @@ function syncTabletPointLightToggle(): void {
     button = document.createElement('button');
     button.type = 'button';
     button.dataset.tabletPointLightToggle = 'true';
-    button.style.cssText = 'position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10000;padding:10px 14px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,24,.94);color:#fff;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 14px rgba(0,0,0,.28);touch-action:manipulation;cursor:pointer;pointer-events:auto;';
+    button.style.cssText = 'position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10000;padding:10px 14px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(24,24,24,.94);color:#fff;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 14px rgba(0,0,0,.28);touch-action:manipulation;cursor:pointer;pointer-events:auto;';
     button.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
@@ -88,4 +87,4 @@ window.addEventListener('resize', syncTabletPointLightToggle);
 window.addEventListener('orientationchange', syncTabletPointLightToggle);
 syncTabletPointLightToggle();
 `);
-console.log('Device-local complete lighting toggle applied.');
+console.log('Cross-device local complete lighting toggle applied.');

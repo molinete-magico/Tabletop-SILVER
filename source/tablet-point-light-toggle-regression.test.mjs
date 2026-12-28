@@ -16,8 +16,11 @@ test('local toggle disables ambient, point and token lighting without changing s
   assert.ok(!patch.includes('updateMapPointLights'));
 });
 
-test('the control is available on touch phones and tablets and updates without observer loops', () => {
-  assert.ok(patch.includes("window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0"));
+test('the control is available on every device and updates without observer loops', () => {
+  assert.ok(patch.includes("if (!canvas) {"));
+  assert.ok(!patch.includes('isTouchClient'));
+  assert.ok(patch.includes('left:14px;bottom:calc(14px + env(safe-area-inset-bottom))'));
+  assert.ok(!patch.includes('right:14px;bottom:calc(14px + env(safe-area-inset-bottom))'));
   assert.ok(patch.includes("'Desligar iluminação'"));
   assert.ok(patch.includes("'Ligar iluminação'"));
   assert.ok(patch.includes('if (button.textContent !== label) button.textContent = label;'));
