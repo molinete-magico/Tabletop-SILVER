@@ -6,7 +6,7 @@ const canvasPath = resolve(root, '.mesa-source/src/canvas.ts');
 let source = readFileSync(canvasPath, 'utf8');
 
 const buffersBefore = 'private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;';
-const buffersAfter = 'private pointLightBuffers:{mask:HTMLCanvasElement;restored:HTMLCanvasElement;glow:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;';
+const buffersAfter = 'private pointLightBuffers:{glow:HTMLCanvasElement;restored:HTMLCanvasElement;tokens:HTMLCanvasElement;signature:string}|null=null;';
 if (!source.includes(buffersBefore)) throw new Error('Point-light buffer declaration not found.');
 source = source.replace(buffersBefore, buffersAfter);
 
@@ -16,27 +16,28 @@ if (start < 0 || end < 0) throw new Error('Point-light renderer boundaries not f
 
 const renderer = String.raw`  private drawPointLights(ctx:CanvasRenderingContext2D):void{
  const lights=(this.map.pointLights??[]).filter(light=>light.enabled&&light.intensity>0&&/^#[0-9a-f]{6}$/i.test(light.color));
- if(!lights.length)return;
+ if(!lights.length){this.pointLightBuffers=null;return;}
  const width=this.map.width,height=this.map.height;if(!width||!height)return;
  const signature=JSON.stringify([width,height,this.map.imagePath,this.map.gridSize,this.map.gridOffsetX,this.map.gridOffsetY,lights]);
- if(!this.pointLightBuffers)this.pointLightBuffers={mask:document.createElement('canvas'),restored:document.createElement('canvas'),glow:document.createElement('canvas'),tokens:document.createElement('canvas'),signature:''};
+ if(!this.pointLightBuffers)this.pointLightBuffers={glow:document.createElement('canvas'),restored:document.createElement('canvas'),tokens:document.createElement('canvas'),signature:''};
  const buffers=this.pointLightBuffers;
- if(buffers.signature!==signature||buffers.mask.width!==width||buffers.mask.height!==height){
-  buffers.mask.width=width;buffers.mask.height=height;
-  buffers.restored.width=width;buffers.restored.height=height;
+ if(buffers.signature!==signature||buffers.glow.width!==width||buffers.glow.height!==height){
   buffers.glow.width=width;buffers.glow.height=height;
+  buffers.restored.width=width;buffers.restored.height=height;
   buffers.tokens.width=width;buffers.tokens.height=height;
-  const mask=buffers.mask.getContext('2d'),restored=buffers.restored.getContext('2d'),glowCtx=buffers.glow.getContext('2d'),tokenCtx=buffers.tokens.getContext('2d');
-  if(!mask||!restored||!glowCtx||!tokenCtx)return;
+  const glowCtx=buffers.glow.getContext('2d'),restored=buffers.restored.getContext('2d'),tokenCtx=buffers.tokens.getContext('2d');
+  if(!glowCtx||!restored||!tokenCtx)return;
   const cell=Math.max(1,this.map.gridSize);
-  mask.clearRect(0,0,width,height);mask.globalCompositeOperation='source-over';
+  // First use the glow bitmap as a soft alpha mask to restore the original map beneath each light.
+  glowCtx.clearRect(0,0,width,height);glowCtx.globalCompositeOperation='source-over';
   for(const light of lights){
-   const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),alpha=Math.max(0,Math.min(100,light.intensity))/100*.52,g=mask.createRadialGradient(x,y,0,x,y,r);
+   const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),alpha=Math.max(0,Math.min(100,light.intensity))/100*.52,g=glowCtx.createRadialGradient(x,y,0,x,y,r);
    g.addColorStop(0,'rgba(255,255,255,'+alpha+')');g.addColorStop(.68,'rgba(255,255,255,'+(alpha*.68)+')');g.addColorStop(1,'rgba(255,255,255,0)');
-   mask.fillStyle=g;mask.beginPath();mask.arc(x,y,r,0,Math.PI*2);mask.fill();
+   glowCtx.fillStyle=g;glowCtx.beginPath();glowCtx.arc(x,y,r,0,Math.PI*2);glowCtx.fill();
   }
   restored.clearRect(0,0,width,height);restored.globalCompositeOperation='source-over';restored.drawImage(this.mapImage,0,0,width,height);
-  restored.globalCompositeOperation='destination-in';restored.drawImage(buffers.mask,0,0);
+  restored.globalCompositeOperation='destination-in';restored.drawImage(buffers.glow,0,0);
+  // Reuse the same bitmap for the colored halo after the restoration mask has been consumed.
   glowCtx.clearRect(0,0,width,height);glowCtx.globalCompositeOperation='screen';
   for(const light of lights){
    const x=this.map.gridOffsetX+(light.x+.5)*cell,y=this.map.gridOffsetY+(light.y+.5)*cell,r=Math.max(cell,Math.min(24,light.radius)*cell),v=parseInt(light.color.slice(1),16),red=(v>>16)&255,green=(v>>8)&255,blue=v&255,power=Math.max(0,Math.min(100,light.intensity))/100;
@@ -58,7 +59,7 @@ const renderer = String.raw`  private drawPointLights(ctx:CanvasRenderingContext
   tokenCtx.globalAlpha=1;tokenCtx.globalCompositeOperation='source-over';
   buffers.signature=signature;
  }
- // These cached bitmaps are the only per-frame light work during pan, zoom and token movement.
+ // Normal frames only composite cached bitmaps; no per-frame light loops or gradients.
  ctx.save();ctx.globalCompositeOperation='source-over';ctx.drawImage(buffers.restored,0,0,width,height);ctx.restore();
  ctx.save();ctx.globalCompositeOperation='screen';ctx.drawImage(buffers.glow,0,0,width,height);ctx.restore();
  const preview=this.pointLightPreview;
