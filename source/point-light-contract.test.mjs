@@ -29,7 +29,7 @@ test('restauração local e brilho reutilizam buffers em vez de um canvas por lu
   assert.match(canvas, /createRadialGradient/);
   assert.equal((canvas.match(/this\.drawPointLights\(ctx\)/g) ?? []).length, 1);
   assert.match(canvas, /globalCompositeOperation='screen'/);
-  assert.match(canvas, /intensity\)\/100\*\.52/);
+  assert.match(canvas, /intensity\)\)\/100\*\.52/);
   assert.match(canvas, /mask\.globalCompositeOperation='source-over'/);
   assert.doesNotMatch(canvas, /mask\.globalCompositeOperation='lighter'/);
   assert.match(canvas, /power\*\.07/);
