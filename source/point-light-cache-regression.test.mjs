@@ -13,10 +13,12 @@ test('map glow and token illumination are rasterized into reusable per-map buffe
   assert.ok(patch.includes('buffers.signature!==signature'));
   assert.ok(patch.includes('ctx.drawImage(buffers.glow,0,0,width,height)'));
   assert.ok(patch.includes('ctx.drawImage(buffers.restored,0,0,width,height)'));
+  assert.ok(patch.includes('if(!lights.length){this.pointLightBuffers=null;return;}'));
+  assert.ok(!patch.includes('mask:HTMLCanvasElement'));
 });
 
 test('pan, zoom and token frames only composite cached lighting layers', () => {
-  const start = patch.indexOf('// These cached bitmaps are the only per-frame light work');
+  const start = patch.indexOf('// Normal frames only composite cached bitmaps');
   const end = patch.indexOf('const preview=this.pointLightPreview', start);
   assert.ok(start >= 0 && end > start);
   const framePath = patch.slice(start, end);
