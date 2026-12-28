@@ -38,7 +38,7 @@ if (!build.includes(pointLightMarker)) throw new Error('Point-light patch insert
 if (!build.includes('source/tablet-point-light-toggle-patches.mjs')) {
   build = build.replace(
     pointLightMarker,
-    pointLightMarker + "\\nexecFileSync('node', ['source/tablet-point-light-toggle-patches.mjs'], { stdio: 'inherit' });\\nexecFileSync(process.execPath, ['--test', 'source/tablet-point-light-toggle-regression.test.mjs'], { cwd: root, stdio: 'inherit' });"
+    pointLightMarker + "\nexecFileSync('node', ['source/tablet-point-light-toggle-patches.mjs'], { stdio: 'inherit' });\nexecFileSync(process.execPath, ['--test', 'source/tablet-point-light-toggle-regression.test.mjs'], { cwd: root, stdio: 'inherit' });"
   );
   writeFileSync(buildPath, build);
 }
