@@ -18,13 +18,13 @@ test('luzes pontuais têm dados tipados e controles completos por mapa', () => {
   assert.match(main, /data-point-light-field="intensity"/);
   assert.match(main, /data-point-light-field="enabled"/);
   assert.match(main, /updateMapPointLights/);
-  assert.match(main, /pointLightsSaveTimers=new Map/);
+  assert.match(main, /pointLightsSaveTimers=new Map/);\n  assert.match(main, /point-light-place/);\n  assert.match(main, /startPointLightPlacement\(light\.id\)/);\n  assert.match(main, /canvas\.addEventListener\('click',onClick\)/);
 });
 
 test('gradientes circulares iluminam mapa e tokens sem canvas adicional', () => {
   assert.match(canvas, /createRadialGradient/);
-  assert.equal((canvas.match(/this\.drawPointLights\(ctx\)/g) ?? []).length, 2);
-  assert.match(canvas, /globalCompositeOperation='screen'/);
+  assert.equal((canvas.match(/this\.drawPointLights\(ctx\)/g) ?? []).length, 1);
+  assert.match(canvas, /globalCompositeOperation='screen'/);\n  assert.match(canvas, /pointLightBuffers/);\n  assert.match(canvas, /destination-in/);\n  assert.match(canvas, /getPointLightCell/);
   assert.match(canvas, /setPointLights\(/);
 });
 
