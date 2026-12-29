@@ -25,7 +25,7 @@ edit('src/canvas.ts', source => {
   source = once(
     source,
     '  setPointLights(pointLights:import(\'./types.js\').MapPointLight[]):void{',
-    "  getPointLightsVisible():boolean{return this.pointLightsVisible;}\n  setPointLightsVisible(visible:boolean):void{if(this.pointLightsVisible===visible)return;this.pointLightsVisible=visible;try{localStorage.setItem('tabletop.pointLightsVisible',String(visible));}catch{}this.drawStatic();this.draw();}\n  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{",
+    "  getPointLightsVisible():boolean{return this.pointLightsVisible;}\n  setPointLightsVisible(visible:boolean):void{if(this.pointLightsVisible===visible)return;this.pointLightsVisible=visible;try{localStorage.setItem('tabletop.pointLightsVisible',String(visible));}catch{}this.pointLightBuffers=null;this.drawStatic();this.draw();}\n  setPointLights(pointLights:import('./types.js').MapPointLight[]):void{",
     'canvas visibility API',
   );
   source = once(
