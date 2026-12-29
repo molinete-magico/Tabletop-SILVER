@@ -10,6 +10,7 @@ test('local toggle disables ambient, point and token lighting without changing s
   assert.ok(patch.includes("localStorage.setItem('tabletop.pointLightsVisible',String(visible))"));
   assert.ok(patch.includes('getPointLightsVisible():boolean'));
   assert.ok(patch.includes('setPointLightsVisible(visible:boolean)'));
+  assert.ok(patch.includes("this.pointLightBuffers=null;this.drawStatic();this.draw();"));
   assert.ok(patch.includes('if(!this.pointLightsVisible)return;'));
   assert.ok(patch.includes('if(this.pointLightsVisible&&tokenLights)'));
   assert.ok(patch.includes('this.pointLightsVisible ? Math.max(0, Math.min(100, Number(this.map.lightingIntensity ?? 0))) : 0'));
